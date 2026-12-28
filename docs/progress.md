@@ -148,8 +148,8 @@ Known limits: a printer without paper may not open the drawer, so the drawer's k
 | Test | Where | Result |
 |---|---|---|
 | Install without questions | Wine | Works |
-| Start the installed app | Wine | It starts and makes its database. The window stays empty, because Wine cannot run it |
-| Install while a shift is open | Wine | Refused. With a window it asks first, and the ready answer is No |
+| Start the installed app | Wine | It starts and makes its database. The window does not open. An empty test app stops at the same place, so this is a limit of Wine |
+| Install while a shift is open | Wine | Refused without questions. With a window it asks first, and No is already chosen |
 | Install again over the same version | Wine | Works, the data stays |
 | Remove the app | Wine | The program is gone, the data stays |
 | Safety switches in the finished Windows and Linux programs | Read from the file | All as `ELE-14` asks |
