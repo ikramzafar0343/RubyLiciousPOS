@@ -143,7 +143,7 @@ Known limits: a printer without paper may not open the drawer, so the drawer's k
 
 `pnpm build:installer` makes the installer, also on Linux (it then needs `wine` and `wine32`). `pnpm build:packed` and `pnpm test:packed` test the same packed app on Linux. The packed tests need `ss`, `dbus-run-session` and `gnome-keyring-daemon`.
 
-**The installer has not run on a real Windows PC.** The setup file was tried in Wine, a Windows copy on Linux. The app's window does not work in Wine, so no screen has been seen in the Windows version yet.
+On 28 December 2026 the owner installed it on a real Windows 11 PC and the setup screen opened correctly. **Nothing after that screen has run on real Windows**, because it needs an online server. The other tests ran in Wine, a Windows copy on Linux.
 
 | Test | Where | Result |
 |---|---|---|
@@ -152,6 +152,7 @@ Known limits: a printer without paper may not open the drawer, so the drawer's k
 | Install while a shift is open | Wine | Refused without questions. With a window it asks first, and No is already chosen |
 | Install again over the same version | Wine | Works, the data stays |
 | Remove the app | Wine | The program is gone, the data stays |
+| Install and open the setup screen | Real Windows 11 PC | Works. Windows Smart App Control blocks the unsigned file until it is turned off |
 | Safety switches in the finished Windows and Linux programs | Read from the file | All as `ELE-14` asks |
 | Packed app: setup, sale, backup, close, open again | Linux | Works, with the device login encrypted |
 | Network ports opened by the packed app | Linux | None |
@@ -186,7 +187,7 @@ The installer is **not signed**, because signing needs a certificate in the owne
 
 ## Not proven yet
 
-- Nothing has run on a real Windows PC or on the shop's devices.
+- On real Windows only the installation and the first setup screen were seen. Nothing has run on the shop's devices.
 - The encryption of the device login (Electron `safeStorage`) works in Wine and with a Linux key store. It has not run on real Windows.
 - Killing the app was tested. Cutting the PC's power was not.
 - Real shop internet, a hosted database, and a slow counter PC.
@@ -205,5 +206,5 @@ The installer is **not signed**, because signing needs a certificate in the owne
 
 ## Next
 
-1. Try the installer on a real Windows PC.
+1. An online server, then the full setup on a real Windows PC.
 2. The printer test sheet with the shop's own printer.
