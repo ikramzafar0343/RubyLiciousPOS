@@ -58,3 +58,14 @@ Not for real sales yet: see "Not built yet" in `docs/progress.md`.
 4. Add the restaurant and the time its business day ends: `pnpm cloud:setup restaurant "Name" 04:00`. It shows a code for the first counter. The code works once and for 10 minutes.
 5. For another code, run `pnpm cloud:setup counter <restaurant ID> "Counter 1"`.
 6. To block a lost or stolen device from the server, run `pnpm cloud:setup block <restaurant ID> D2`. This cannot be undone.
+
+## Put the test server online
+
+`render.yaml` describes a free test server on Render: Singapore, with a free PostgreSQL 18. **Use it only for test orders.** It sleeps after 15 minutes without use and needs about a minute to wake up. Its database is not backed up and ends after 30 days.
+
+1. On Render choose New, Blueprint, and connect the repository.
+2. Render asks for `FIRST_SETUP_CODE`. Make up 10 letters and numbers without the letter U. Do not share it.
+3. Wait until the service says Live. The server has then prepared its own database.
+4. Within 10 minutes of that start, type the address of the service (`https://...onrender.com`) and the code in the counter app.
+
+If the 10 minutes are over, or for another counter, change `FIRST_SETUP_CODE` under Environment and save. The server starts again and accepts the new code for 10 minutes.

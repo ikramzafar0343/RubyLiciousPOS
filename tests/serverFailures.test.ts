@@ -15,7 +15,7 @@ afterEach(() => shop.close());
 test('500 orders survive the API being killed and the database dropping its connections', async () => {
   counter.sell(500);
   await shop.server.close();
-  const api = new ApiProcess(shop.cloud, shop.port);
+  const api = ApiProcess.on(shop.cloud, shop.port);
   await api.start();
   const random = seededRandom(7);
   let kills = 0;

@@ -45,8 +45,8 @@ export async function addCounterSetupCode(
   client: ClientBase,
   restaurantId: string,
   deviceName: string,
+  code = createSetupCode(),
 ): Promise<string> {
-  const code = createSetupCode();
   await client.query(
     `INSERT INTO device_setup_codes (restaurant_id, code_hash, kind, device_name, expires_at)
      VALUES ($1, $2, 'counter', $3, now() + make_interval(mins => $4))`,

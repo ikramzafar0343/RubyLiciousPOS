@@ -160,6 +160,22 @@ On 28 December 2026 the owner installed it on a real Windows 11 PC and the setup
 
 The installer is **not signed**, because signing needs a certificate in the owner's name. Windows shows a warning before it installs. An updated version is installed by hand with a new setup file.
 
+## Test server on Render
+
+`render.yaml` and `cloud/backend/src/app/startOnRender.ts` start a test server on Render's free plan. Tested on this machine with a real, empty PostgreSQL 18 and a login that is not a superuser. **It has not run on Render yet.**
+
+| Test | Result |
+|---|---|
+| Empty database, first start, then setting up a counter with the code | Works |
+| Second start with a used code | Nothing changes. The code does not come back |
+| New code in the settings, then a start | One new code, the old data stays |
+| Two copies starting together | Both run, still one restaurant |
+| The API's own login | The limited one, `ruby_api` |
+| Passwords and codes in the server's output | None |
+| Render's install command in a clean copy | Works |
+
+Only Render itself can prove these: the certificate of its database, the visitor addresses its proxies send, and the rights of the database login it gives.
+
 ## Not built yet
 
 - Taking stock off when a dish is sold. It needs a recipe for each dish.

@@ -4,24 +4,21 @@ import { setTimeout as wait } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import type { TestDatabase } from '@ruby/cloud-database/test-support';
 
-const starter = fileURLToPath(new URL('../../cloud/backend/src/app/startServer.ts', import.meta.url));
+const appFolder = new URL('../../cloud/backend/src/app/', import.meta.url);
 
 /** The real API as its own process, started the way a host starts it, so it can really be killed. */
 export class ApiProcess {
   readonly port: number;
   private readonly environment: NodeJS.ProcessEnv;
   private child: ChildProcess | null = null;
+  private readonly starter: string;
   output = '';
 
-  constructor(cloud: TestDatabase, port: number, environment: NodeJS.ProcessEnv = {}) {
-    const { user, password, port: databasePort, database } = cloud.apiConnection();
+  constructor(port: number, environment: NodeJS.ProcessEnv, starter = 'startServer.ts') {
     this.port = port;
-    const url = new URL(`postgres://127.0.0.1:${String(databasePort)}/${String(database)}`);
-    url.username = String(user);
-    url.password = String(password);
+    this.starter = fileURLToPath(new URL(starter, appFolder));
     this.environment = {
       ...process.env,
-      DATABASE_URL: url.href,
       DATABASE_TLS: 'off',
       DATABASE_POOL_SIZE: '10',
       HOST: '127.0.0.1',
@@ -31,8 +28,16 @@ export class ApiProcess {
     };
   }
 
+  static on(cloud: TestDatabase, port: number, environment: NodeJS.ProcessEnv = {}): ApiProcess {
+    const { user, password, port: databasePort, database } = cloud.apiConnection();
+    const url = new URL(`postgres://127.0.0.1:${String(databasePort)}/${String(database)}`);
+    url.username = String(user);
+    url.password = String(password);
+    return new ApiProcess(port, { DATABASE_URL: url.href, ...environment });
+  }
+
   async start(): Promise<void> {
-    const child = spawn(process.execPath, ['--no-warnings', starter], {
+    const child = spawn(process.execPath, ['--no-warnings', this.starter], {
       env: this.environment,
       stdio: ['ignore', 'pipe', 'pipe'],
     });
