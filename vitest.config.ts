@@ -29,6 +29,15 @@ export default defineConfig({
           testTimeout: 60_000,
         },
       },
+      {
+        extends: true,
+        test: {
+          name: 'packed',
+          include: ['tests/packed/**/*.packed.ts'],
+          globalSetup: ['cloud/database/test-support/startTestPostgres.ts'],
+          testTimeout: 60_000,
+        },
+      },
     ],
   },
 });

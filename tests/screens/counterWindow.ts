@@ -14,7 +14,7 @@ export class CounterWindow {
   /** Everything the screen wrote as an error. A good run leaves this empty. */
   readonly errors: string[] = [];
   private app: ElectronApplication | null = null;
-  private window: Page | null = null;
+  protected window: Page | null = null;
 
   get page(): Page {
     if (!this.window) throw new Error('The app is not open');
@@ -36,13 +36,17 @@ export class CounterWindow {
     this.app = app;
     await app.evaluate(({ safeStorage }) => safeStorage.setUsePlainTextEncryption(true));
     const page = await app.firstWindow();
+    this.watch(page);
+    await this.resize(size);
+  }
+
+  protected watch(page: Page): void {
     this.window = page;
     page.setDefaultTimeout(8_000);
     page.on('pageerror', (error) => this.errors.push(error.message));
     page.on('console', (message) => {
       if (message.type() === 'error') this.errors.push(message.text());
     });
-    await this.resize(size);
   }
 
   async resize({ width, height }: { width: number; height: number }): Promise<void> {

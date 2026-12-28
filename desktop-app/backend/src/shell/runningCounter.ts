@@ -8,6 +8,7 @@ import { removeWithHelpers } from '../features/backup/restoreBackup.ts';
 import { RestoreDesk } from '../features/backup/restoreDesk.ts';
 import { connectScreen } from './connectScreen.ts';
 import { printingParts } from './printing.ts';
+import { showShiftSign } from './shiftSign.ts';
 import { windowsKeeper } from './windowsKeeper.ts';
 
 const backupCheckEveryMs = 30 * 60_000;
@@ -62,6 +63,7 @@ export async function startCounter({
     chooseFolder: () =>
       chooseOne({ title: 'Choose a folder on another disk', properties: ['openDirectory', 'createDirectory'] }),
     printing: printingParts(window, reportFault),
+    onShift: (isOpen) => showShiftSign(isOpen, reportFault),
     ...(isBroken ? { isDamaged: true } : { backups }),
   });
   let disconnect: (() => void) | null = null;
@@ -69,6 +71,7 @@ export async function startCounter({
   return {
     connect: (screen) => {
       disconnect = connectScreen(counter, screen, reportFault);
+      counter.tellShift();
       if (isBroken) return;
       counter.connect().catch((error: unknown) => reportFault('connect', error));
       counter.startPrinting();

@@ -139,10 +139,29 @@ A test printer on the network that reads the real ESC/POS bytes. **No real print
 
 Known limits: a printer without paper may not open the drawer, so the drawer's key is needed then. A USB or Bluetooth printer never says "Printed", because Windows only confirms that it took the paper.
 
+## Windows installer test results
+
+`pnpm build:installer` makes the installer, also on Linux (it then needs `wine` and `wine32`). `pnpm build:packed` and `pnpm test:packed` test the same packed app on Linux. The packed tests need `ss`, `dbus-run-session` and `gnome-keyring-daemon`.
+
+**The installer has not run on a real Windows PC.** The setup file was tried in Wine, a Windows copy on Linux. The app's window does not work in Wine, so no screen has been seen in the Windows version yet.
+
+| Test | Where | Result |
+|---|---|---|
+| Install without questions | Wine | Works |
+| Start the installed app | Wine | It starts and makes its database. The window stays empty, because Wine cannot run it |
+| Install while a shift is open | Wine | Refused. With a window it asks first, and the ready answer is No |
+| Install again over the same version | Wine | Works, the data stays |
+| Remove the app | Wine | The program is gone, the data stays |
+| Safety switches in the finished Windows and Linux programs | Read from the file | All as `ELE-14` asks |
+| Packed app: setup, sale, backup, close, open again | Linux | Works, with the device login encrypted |
+| Network ports opened by the packed app | Linux | None |
+| Forced failure of a database update in the packed app | Linux | The backup is put back, and the older step still works with it |
+
+The installer is **not signed**, because signing needs a certificate in the owner's name. Windows shows a warning before it installs. An updated version is installed by hand with a new setup file.
+
 ## Not built yet
 
 - Taking stock off when a dish is sold. It needs a recipe for each dish.
-- The encryption of the device login (Electron `safeStorage`) is built but has not run on Windows. The tests use a plain store on Linux.
 - The owner's cloud account (SEC-05). It waits for the hosting choice. Until then the restaurant is added with a command on the server.
 - Sending the counter's own login records (signed in, wrong PIN, locked) to the cloud. They are saved on the PC.
 - Replacing the login of a device without setting it up again (part of SEC-03). Today a device can be blocked and set up again with a new code.
@@ -151,7 +170,8 @@ Known limits: a printer without paper may not open the drawer, so the drawer's k
 - A shift's money shown on another counter. Shifts go to the cloud, but a payment downloaded from another counter belongs to no shift on this PC.
 - The nightly check that compares PC and cloud totals (SYN-15), its alerts, and the 30-day clean-up of sent entries.
 - A QR code on the receipt. No tax authority has confirmed anything, so there is nothing true to show (TAX-02).
-- Phone app, Windows installer, signing and automatic updates.
+- Phone app.
+- Signing the installer (needs a certificate) and automatic updates (need signing and hosting).
 - Hosting. The API has run only on a test machine.
 - Backups of the cloud database. They depend on the hosting choice.
 - Encryption of the backup files. Anyone with the second disk can read the orders and names on it.
@@ -166,7 +186,8 @@ Known limits: a printer without paper may not open the drawer, so the drawer's k
 
 ## Not proven yet
 
-- Nothing has run on Windows or on the shop's devices. The app and its database ran inside Electron on Linux only.
+- Nothing has run on a real Windows PC or on the shop's devices.
+- The encryption of the device login (Electron `safeStorage`) works in Wine and with a Linux key store. It has not run on real Windows.
 - Killing the app was tested. Cutting the PC's power was not.
 - Real shop internet, a hosted database, and a slow counter PC.
 
@@ -184,5 +205,5 @@ Known limits: a printer without paper may not open the drawer, so the drawer's k
 
 ## Next
 
-1. The Windows installer.
+1. Try the installer on a real Windows PC.
 2. The printer test sheet with the shop's own printer.

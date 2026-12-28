@@ -2,7 +2,7 @@
 
 An offline-first restaurant POS: a Windows counter app, a phone app and a cloud server.
 
-**This is an early build and not ready for the shop.** The counter app opens, sells and prints, but it has not run on a real Windows PC or a real printer, and it has no Windows installer. See `docs/progress.md`.
+**This is an early build and not ready for the shop.** The counter app opens, sells and prints, and has a Windows installer, but it has not run on a real Windows PC or a real printer. The installer is not signed. See `docs/progress.md`.
 
 | Folder | What it holds |
 |---|---|
@@ -39,6 +39,14 @@ pnpm start:app
 ```
 
 The app first asks for the address of the cloud server and a setup code, so start the cloud server first. After that it also works without internet.
+
+## Make the Windows installer
+
+```
+pnpm build:installer
+```
+
+It writes the setup file and its checksum to `desktop-app/backend/release/win32`. On Linux this needs `wine` and `wine32`. Without a certificate in `CSC_LINK` and `CSC_KEY_PASSWORD` the file is not signed, and Windows warns before it installs. `pnpm build:packed`, then `pnpm test:packed` tests the packed app on Linux.
 
 ## Start the cloud server
 

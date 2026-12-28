@@ -73,6 +73,7 @@ export const handlers: Handlers = {
 
   startShift: (app, input) => {
     startShift(app.database, input, app.session.requireStaff(), app.now());
+    app.tellShift();
     app.wakeSync();
   },
   readShift: (app) => {
@@ -95,6 +96,7 @@ export const handlers: Handlers = {
   },
   closeShift: (app, input) => {
     const answer = endShift(app.database, input, app.session.requireStaff(), app.now());
+    app.tellShift();
     app.wakeSync();
     app.wakePrinter();
     void app.backups?.make('shift');

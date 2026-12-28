@@ -12,3 +12,11 @@ onlyBuiltDependencies:
   - '@embedded-postgres/windows-x64'
   - electron
   - esbuild
+# The Windows installer is made on Linux, so the Windows parts are installed too.
+supportedArchitectures:
+  os:
+    - current
+    - win32
+  cpu:
+    - current
+    - x64

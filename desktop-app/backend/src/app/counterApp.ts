@@ -37,6 +37,8 @@ export interface CounterParts {
   /** Lets the person choose a folder in a Windows dialog. Null when it was closed. */
   readonly chooseFolder?: () => Promise<string | null>;
   readonly printing?: PrintingParts;
+  /** Called at the start and whenever a shift starts or closes. */
+  readonly onShift?: (isOpen: boolean) => void;
 }
 
 export interface PrintingParts {
@@ -61,6 +63,7 @@ export class CounterApp {
   readonly restore: RestoreDesk | null;
   readonly chooseFolder: () => Promise<string | null>;
   private readonly isDamaged: boolean;
+  private readonly onShift: (isOpen: boolean) => void;
   private readonly printing: PrintingParts | null;
   private desk: PrintDesk | null = null;
 
@@ -73,7 +76,13 @@ export class CounterApp {
     this.chooseFolder = parts.chooseFolder ?? (() => Promise.resolve(null));
     this.isDamaged = parts.isDamaged ?? false;
     this.printing = parts.printing ?? null;
+    this.onShift = parts.onShift ?? (() => undefined);
     this.session = new StaffSession(database, this.now);
+  }
+
+  /** Tells the shell if a shift is open now. */
+  tellShift(): void {
+    this.onShift(findOpenShift(this.database) !== undefined);
   }
 
   /** Starts sync when this PC has been set up. Selling never waits for it. */
