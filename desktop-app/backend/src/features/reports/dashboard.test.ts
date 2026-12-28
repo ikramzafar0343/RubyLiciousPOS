@@ -18,7 +18,7 @@ import {
   type TestDatabase,
 } from '../../../test-support/orderFixtures.ts';
 import { changeOrder } from '../orders/changeOrder.ts';
-import type { NewOrderRequest } from '../orders/newOrderRequest.ts';
+import type { NewOrderRequest } from '@ruby/orders';
 import { saveNewOrder } from '../orders/saveNewOrder.ts';
 import { startShift } from '../shifts/shifts.ts';
 import { readDashboard } from './dashboard.ts';

@@ -1,4 +1,4 @@
-import { maximumStaff, type StaffMember } from './staffApi.ts';
+import { maximumStaff, type ChangedStaff, type StaffMember } from './staffApi.ts';
 
 export type StaffChangeProblem = 'staffListFull' | 'pinMissing' | 'lastManager' | 'firstMustBeManager';
 
@@ -10,12 +10,14 @@ export const hasManager = (staff: readonly StaffMember[]): boolean => staff.some
 /** Checks one added or changed person against the present list. There must always be a manager who can sign in. */
 export function findStaffChangeProblem(
   present: readonly StaffMember[],
-  changed: StaffMember,
+  changed: ChangedStaff,
 ): StaffChangeProblem | null {
   const before = present.find((member) => member.staffId === changed.staffId);
   const after: StaffMember = { ...changed, pin: changed.pin ?? before?.pin ?? null };
   if (!before && present.length >= maximumStaff) return 'staffListFull';
   if (after.isActive && after.pin === null) return 'pinMissing';
+  // Both hashes are made from one PIN, so the one for phones never comes alone.
+  if (changed.phonePin && changed.pin === null) return 'pinMissing';
   // Fewer digits are allowed for a cashier, so a new manager needs a new PIN (SEC-09).
   if (before?.role === 'cashier' && after.role === 'manager' && changed.pin === null) return 'pinMissing';
   // While they were away, another person may have been given the same PIN (SEC-10).

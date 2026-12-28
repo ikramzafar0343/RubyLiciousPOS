@@ -6,7 +6,7 @@ import type { ShiftView } from '@ruby/desktop-backend/bridge';
 import { HatPattern } from '@ruby/design';
 import { useStatus } from '@/shared/counter/CounterProvider';
 import { useRead } from '@/shared/counter/useRead';
-import { dayOf, timeOf } from '@/shared/format/dates';
+import { dayOf, timeOf } from '@ruby/orders';
 import { Cards } from '@/shared/ui/Card';
 import { LoadingMessage, ProblemMessage } from '@/shared/ui/Message';
 import { Screen, ScrollArea } from '@/shared/ui/Screen';

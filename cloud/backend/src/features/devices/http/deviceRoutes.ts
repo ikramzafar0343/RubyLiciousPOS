@@ -42,7 +42,7 @@ export function registerDeviceRoutes(
         response: { 200: setupResponseSchema, default: problemSchema },
       },
     },
-    (request) => setUpDevice(pool, request.body, new Date()),
+    (request) => setUpDevice(pool, 'counter', request.body, new Date()),
   );
   app.post<{ Body: RestoredDevice }>(
     devicePaths.replace,

@@ -29,22 +29,10 @@ import {
   type StaffChangeResponse,
   type StaffList,
 } from '@ruby/contracts';
-import type { FeedPlace } from '@ruby/desktop-database';
+import { askCloud, type CloudAnswer, type FeedPlace } from '@ruby/sync';
 import { Ajv, type ValidateFunction } from 'ajv';
 
-/**
- * `refused` is a clear no from the cloud. `unknown` means no trustworthy answer arrived, so the work may or
- * may not have been saved. The only safe reaction is to send the same thing again.
- */
-export type CloudAnswer<Body> =
-  | { readonly kind: 'ok'; readonly body: Body }
-  | {
-      readonly kind: 'refused';
-      readonly code: string;
-      readonly expectedSequence: number | null;
-      readonly retryAfterSeconds: number;
-    }
-  | { readonly kind: 'unknown'; readonly reason: string; readonly retryAfterSeconds: number };
+export type { CloudAnswer };
 
 export interface CloudClient {
   sendEntries(request: SendEntriesRequest, signal: AbortSignal): Promise<CloudAnswer<SendEntriesResponse>>;
@@ -59,8 +47,6 @@ export interface CloudClient {
 
 const sendLimitMs = 10_000;
 const readLimitMs = 5_000;
-/** Refusals that pass by themselves, so they are treated like a lost answer. */
-const temporaryStatuses = new Set([408, 425, 429]);
 
 const ajv = new Ajv({ allowUnionTypes: true });
 const isSendResponse = ajv.compile<SendEntriesResponse>(sendEntriesResponseSchema);
@@ -140,36 +126,5 @@ function post<Body>(
   });
 }
 
-async function ask<Body>(url: URL, isBody: ValidateFunction<Body>, init: RequestInit): Promise<CloudAnswer<Body>> {
-  let response: Response;
-  let body: unknown;
-  try {
-    response = await fetch(url, { ...init, redirect: 'error' });
-    body = await response.json();
-  } catch (error) {
-    return { kind: 'unknown', reason: describe(error), retryAfterSeconds: 0 };
-  }
-
-  const retryAfterSeconds = readRetryAfter(response.headers.get('retry-after'));
-  if (response.status === 200) {
-    return isBody(body) ? { kind: 'ok', body } : { kind: 'unknown', reason: 'answerNotUnderstood', retryAfterSeconds };
-  }
-  if (!isProblem(body)) return { kind: 'unknown', reason: `httpStatus${response.status}`, retryAfterSeconds };
-  if (response.status >= 500 || temporaryStatuses.has(response.status)) {
-    return { kind: 'unknown', reason: body.code, retryAfterSeconds };
-  }
-  return { kind: 'refused', code: body.code, expectedSequence: body.expectedSequence ?? null, retryAfterSeconds };
-}
-
-function readRetryAfter(value: string | null): number {
-  const seconds = Number(value ?? 0);
-  return Number.isInteger(seconds) && seconds >= 0 ? Math.min(seconds, 3_600) : 0;
-}
-
-/** A short code only. The full error could contain an address. */
-function describe(error: unknown): string {
-  if (!(error instanceof Error)) return 'connectionFailed';
-  if (error.name === 'TimeoutError') return 'noAnswerInTime';
-  if (error.name === 'AbortError') return 'stopped';
-  return 'connectionFailed';
-}
+const ask = <Body>(url: URL, isBody: ValidateFunction<Body>, init: RequestInit): Promise<CloudAnswer<Body>> =>
+  askCloud(() => fetch(url, { ...init, redirect: 'error' }), isBody, isProblem);

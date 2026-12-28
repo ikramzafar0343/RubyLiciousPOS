@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { createUuidV7 } from '@ruby/business-rules';
-import type { RestoredDevice, SetupRequest, SetupResponse } from '@ruby/contracts';
+import type { DeviceKind, RestoredDevice, SetupRequest, SetupResponse } from '@ruby/contracts';
 import type { Pool, PoolClient } from 'pg';
 import { logAccess } from '../../../platform/accessLog.ts';
 import { hasCode, inRestaurant, lockRestaurant } from '../../../platform/database.ts';
@@ -20,7 +20,12 @@ import {
  * Turns a one-time code into a device. The device made its login itself, so repeating the request after a
  * lost answer returns the same device, even after the code has expired. Every refusal looks the same.
  */
-export async function setUpDevice(pool: Pool, request: SetupRequest, now: Date): Promise<SetupResponse> {
+export async function setUpDevice(
+  pool: Pool,
+  kind: DeviceKind,
+  request: SetupRequest,
+  now: Date,
+): Promise<SetupResponse> {
   const codeHash = createHash('sha256').update(request.code).digest('hex');
   const restaurantId = await findRestaurantBySetupCode(pool, codeHash);
   if (restaurantId === null) throw setupCodeInvalid();
@@ -28,7 +33,7 @@ export async function setUpDevice(pool: Pool, request: SetupRequest, now: Date):
     return await inRestaurant(pool, restaurantId, async (client) => {
       await lockRestaurant(client, restaurantId);
       const code = await lockSetupCode(client, codeHash);
-      if (!code) throw setupCodeInvalid();
+      if (code?.kind !== kind) throw setupCodeInvalid();
       if (code.deviceId !== null) {
         const { answer, credentialHash } = await readSetup(client, code.deviceId);
         if (credentialHash !== request.credentialHash) throw setupCodeInvalid();
@@ -73,7 +78,6 @@ async function setUpRestored(
   request: RestoredDevice,
   staff: SetupRequest['staff'],
 ): Promise<SetupResponse> {
-  if (code.kind !== 'counter') throw setupCodeInvalid();
   const isRepeated = await isAlreadyAdded(client, request);
   if (staff) await addFirstStaff(client, restaurantId, staff, isRepeated);
   if (isRepeated) return (await readSetup(client, request.deviceId)).answer;

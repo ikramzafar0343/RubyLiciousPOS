@@ -78,19 +78,22 @@ test('it opens again with its saved login and data, and opens no network port', 
 });
 
 test('when an update of the tables fails, the packed app puts the backup back', async () => {
-  const [checksum] = read('SELECT checksum FROM schema_migrations WHERE number = 10');
+  const [checksum] = read('SELECT checksum FROM schema_migrations WHERE number = 11');
   // The last step runs a second time and fails, because its columns are already there.
-  change('DELETE FROM schema_migrations WHERE number = 10');
+  change('DELETE FROM schema_migrations WHERE number = 11');
   counter.start();
   const replaced = join(counter.dataFolder, 'replaced');
   await waitFor('the backup to be put back', () => existsSync(replaced) && readdirSync(replaced).length > 0);
   await new Promise((resolve) => setTimeout(resolve, 500));
   await counter.close();
   assert.equal(backupsEnding('-update.db').length, 1);
-  assert.deepEqual(read('SELECT max(number) FROM schema_migrations'), [9]);
+  assert.deepEqual(read('SELECT max(number) FROM schema_migrations'), [10]);
   assert.deepEqual(read('SELECT count(*) FROM orders'), [1]);
 
-  change("INSERT INTO schema_migrations VALUES (10, '0010_printing', ?, '2026-01-01T00:00:00.000Z')", String(checksum));
+  change(
+    "INSERT INTO schema_migrations VALUES (11, '0011_phone_pins', ?, '2026-01-01T00:00:00.000Z')",
+    String(checksum),
+  );
   await counter.open();
   await counter.page.getByText('Who is at the counter?').waitFor();
   await counter.close();

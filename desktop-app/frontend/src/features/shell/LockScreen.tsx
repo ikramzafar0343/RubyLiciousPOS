@@ -8,7 +8,7 @@ import { PeoplePicker } from '@/shared/approval/PeoplePicker';
 import { usePinWait } from '@/shared/approval/usePinWait';
 import { ask } from '@/shared/counter/bridge';
 import { useStatus } from '@/shared/counter/CounterProvider';
-import { countText } from '@/shared/format/text';
+import { countText } from '@ruby/orders';
 import { useFeedback } from '@/shared/feedback/ToastProvider';
 import styles from './Forms.module.css';
 import { Welcome } from './Welcome';

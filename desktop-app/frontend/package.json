@@ -1,6 +1,6 @@
 {
   "name": "@ruby/desktop-frontend",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -12,6 +12,7 @@
     "@ruby/contracts": "workspace:*",
     "@ruby/design": "workspace:*",
     "@ruby/desktop-backend": "workspace:*",
+    "@ruby/orders": "workspace:*",
     "next": "16.5.3",
     "react": "19.3.1",
     "react-dom": "19.3.1"

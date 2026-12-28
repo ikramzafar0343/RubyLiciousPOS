@@ -7,7 +7,7 @@ import { ask } from '@/shared/counter/bridge';
 import { useStatus } from '@/shared/counter/CounterProvider';
 import { useRead } from '@/shared/counter/useRead';
 import { useFeedback } from '@/shared/feedback/ToastProvider';
-import { timeOf } from '@/shared/format/dates';
+import { timeOf } from '@ruby/orders';
 import { KitchenPaper, ReceiptPaper } from '@/shared/orders/OrderPapers';
 import { PapersToCheck } from '@/shared/printing/PapersToCheck';
 import { paperName, paperState } from '@/shared/printing/printerText';

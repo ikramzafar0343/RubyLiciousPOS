@@ -3,9 +3,7 @@ import { formatRupees } from '@ruby/business-rules';
 import type { OrderView } from '@ruby/desktop-backend/bridge';
 import { Button, classNames, Icon, IconButton, PaymentBadge } from '@ruby/design';
 import { useStatus } from '@/shared/counter/CounterProvider';
-import { businessDay, timeOf } from '@/shared/format/dates';
-import { lineText, paymentLook, typeAndPlace } from '@/shared/orders/orderText';
-import { reviewText } from '@/shared/orders/reviewText';
+import { businessDay, lineText, paymentLook, reviewText, timeOf, typeAndPlace } from '@ruby/orders';
 import { canEdit, stepsOf, type OrderButtons } from './orderSteps';
 import styles from './OrderTicket.module.css';
 

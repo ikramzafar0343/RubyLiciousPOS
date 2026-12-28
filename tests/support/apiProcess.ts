@@ -24,6 +24,7 @@ export class ApiProcess {
       HOST: '127.0.0.1',
       PORT: String(port),
       TRUSTED_PROXIES: 'none',
+      PHONE_APP_FOLDER: 'none',
       ...environment,
     };
   }

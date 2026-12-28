@@ -4,7 +4,7 @@ import { useState, type ReactElement } from 'react';
 import type { Staff } from '@ruby/desktop-backend/bridge';
 import { Button, Icon, IconButton } from '@ruby/design';
 import { useStaff, useStatus } from '@/shared/counter/CounterProvider';
-import { initialsOf } from '@/shared/format/text';
+import { initialsOf } from '@ruby/orders';
 import { Card } from '@/shared/ui/Card';
 import styles from './StaffList.module.css';
 import { StaffPanel } from './StaffPanel';

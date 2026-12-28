@@ -40,17 +40,18 @@ export async function blockDevice(client: ClientBase, restaurantId: string, numb
   return result.rowCount === 1;
 }
 
-/** A code for the first counter, or for a new counter after every old device was lost. Returned only here. */
-export async function addCounterSetupCode(
+/** A code for the first counter, a phone, or a new counter after every old device was lost. Returned only here. */
+export async function addSetupCode(
   client: ClientBase,
   restaurantId: string,
+  kind: 'counter' | 'phone',
   deviceName: string,
   code = createSetupCode(),
 ): Promise<string> {
   await client.query(
     `INSERT INTO device_setup_codes (restaurant_id, code_hash, kind, device_name, expires_at)
-     VALUES ($1, $2, 'counter', $3, now() + make_interval(mins => $4))`,
-    [restaurantId, createHash('sha256').update(code).digest(), deviceName, setupCodeMinutes],
+     VALUES ($1, $2, $3, $4, now() + make_interval(mins => $5))`,
+    [restaurantId, createHash('sha256').update(code).digest(), kind, deviceName, setupCodeMinutes],
   );
   return code;
 }

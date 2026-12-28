@@ -1,3 +1,4 @@
+export type { MenuItem, OrderView, StageCount } from '@ruby/orders';
 export { DatabaseError } from './connection/databaseError.ts';
 export { openDatabase } from './connection/openDatabase.ts';
 export type { SqliteDatabase, SqliteValue } from './connection/sqliteDatabase.ts';
@@ -57,7 +58,6 @@ export {
   saveClockDifference,
   saveFeedPlace,
   saveSyncSuccess,
-  type FeedPlace,
   type SyncStatus,
 } from './queries/sync.ts';
 export {
@@ -70,7 +70,6 @@ export {
   removeMenuItem,
   saveMenuItem,
   saveMenuPicture,
-  type MenuItem,
 } from './queries/menu.ts';
 export {
   countOpenOrders,
@@ -82,8 +81,6 @@ export {
   searchOrders,
   type OrderPlace,
   type OrderSearch,
-  type OrderView,
-  type StageCount,
 } from './queries/orderReading.ts';
 export {
   acceptReview,

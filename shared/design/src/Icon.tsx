@@ -15,6 +15,7 @@ const paths = {
   ready: 'M5.5 15.5a5.5 5.5 0 0 1 11 0ZM4 18h14M11 10V8',
   completed: 'M5 11.5 9.2 15.5 17 7',
   cancelled: 'M6.5 6.5l9 9M15.5 6.5l-9 9',
+  back: 'M14 4L7 11L14 18',
   close: 'M5 5l12 12M17 5L5 17',
   receipt: 'M6 3.5h10v15l-2.5-1.5L11 18.5 8.5 17 6 18.5ZM8.5 7.5h5M8.5 11h5',
   edit: 'M4 18l1-4L14.5 4.5l3 3L8 17ZM12.5 6.5l3 3',

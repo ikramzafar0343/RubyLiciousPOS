@@ -1,5 +1,5 @@
 import type { StaffRole } from '@ruby/business-rules';
-import type { SavedPin, StaffList, StaffMember } from '@ruby/contracts';
+import type { ChangedStaff, SavedPin, StaffList } from '@ruby/contracts';
 import type { SqliteDatabase } from '../connection/sqliteDatabase.ts';
 import { inTransaction } from '../connection/transaction.ts';
 
@@ -56,46 +56,69 @@ export function readStaffVersion(database: SqliteDatabase): string {
   return row.version;
 }
 
+interface MemberRow extends Staff {
+  readonly isActive: number;
+  readonly salt: string | null;
+  readonly hash: string | null;
+  readonly phoneSalt: string | null;
+  readonly phoneHash: string | null;
+}
+const toPin = (salt: string | null, hash: string | null): SavedPin | null =>
+  salt !== null && hash !== null ? { salt, hash } : null;
+
 /** Everyone, also people who left, because old orders name them. */
-export function readStaffMembers(database: SqliteDatabase): StaffMember[] {
+export function readStaffMembers(database: SqliteDatabase): ChangedStaff[] {
   const rows = database
     .prepare(
-      `SELECT staff_id AS staffId, name, role, is_active AS isActive, pin_salt AS salt, pin_hash AS hash
+      `SELECT staff_id AS staffId, name, role, is_active AS isActive, pin_salt AS salt, pin_hash AS hash,
+              phone_pin_salt AS phoneSalt, phone_pin_hash AS phoneHash
        FROM staff ORDER BY name, staff_id`,
     )
-    .all() as Array<Staff & { isActive: number; salt: string | null; hash: string | null }>;
-  return rows.map(({ isActive, salt, hash, ...row }) => ({
-    ...row,
-    isActive: isActive === 1,
-    pin: salt !== null && hash !== null ? { salt, hash } : null,
-  }));
+    .all() as MemberRow[];
+  return rows.map(({ isActive, salt, hash, phoneSalt, phoneHash, ...row }) => {
+    const phonePin = toPin(phoneSalt, phoneHash);
+    return { ...row, isActive: isActive === 1, pin: toPin(salt, hash), ...(phonePin && { phonePin }) };
+  });
 }
 
 const saveMember = `
-  INSERT INTO staff (staff_id, name, role, is_active, pin_salt, pin_hash) VALUES (?, ?, ?, ?, ?, ?)
+  INSERT INTO staff (staff_id, name, role, is_active, pin_salt, pin_hash, phone_pin_salt, phone_pin_hash)
+  VALUES (?, ?, ?, ?, ?, ?, ?, ?)
   ON CONFLICT (staff_id) DO UPDATE SET
     name = excluded.name, role = excluded.role, is_active = excluded.is_active,
     wrong_pins = CASE WHEN pin_hash IS excluded.pin_hash THEN wrong_pins ELSE 0 END,
     locked_until = CASE WHEN pin_hash IS excluded.pin_hash THEN locked_until END,
-    pin_salt = excluded.pin_salt, pin_hash = excluded.pin_hash`;
+    pin_salt = excluded.pin_salt, pin_hash = excluded.pin_hash,
+    phone_pin_salt = excluded.phone_pin_salt, phone_pin_hash = excluded.phone_pin_hash`;
 
-const memberValues = ({ staffId, name, role, isActive, pin }: StaffMember): Array<string | number | null> => [
+const memberValues = ({
+  staffId,
+  name,
+  role,
+  isActive,
+  pin,
+  phonePin,
+}: ChangedStaff): Array<string | number | null> => [
   staffId,
   name,
   role,
   isActive ? 1 : 0,
   pin?.salt ?? null,
   pin?.hash ?? null,
+  phonePin?.salt ?? null,
+  phonePin?.hash ?? null,
 ];
 
 /** Changes one person on a PC that has no cloud yet. A null PIN keeps the present one. */
-export function saveStaffHere(database: SqliteDatabase, member: StaffMember): void {
+export function saveStaffHere(database: SqliteDatabase, member: ChangedStaff): void {
   const before = readStaffMembers(database).find(({ staffId }) => staffId === member.staffId);
-  database.prepare(saveMember).run(...memberValues({ ...member, pin: member.pin ?? before?.pin ?? null }));
+  // A new PIN always replaces both hashes, so an old PIN can never stay valid on phones.
+  const { pin, phonePin } = member.pin === null && before ? before : member;
+  database.prepare(saveMember).run(...memberValues({ ...member, pin, ...(phonePin && { phonePin }) }));
 }
 
 /**
- * Makes this PC's list the same as the cloud's. Nobody is erased, because old orders name them. Waits caused
+ * Makes this PC's list the same as the cloud's, which keeps the hashes for phones itself. Nobody is erased, because old orders name them. Waits caused
  * by wrong PINs stay unless the PIN itself is new.
  */
 export function applyStaffList(database: SqliteDatabase, list: StaffList): void {

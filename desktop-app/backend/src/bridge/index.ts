@@ -28,8 +28,7 @@ export type CounterBridge = {
   /** Calls `listener` after every change of status. Returns a function that stops it. */
   readonly onStatus: (listener: (status: ActionResults['readStatus']) => void) => () => void;
 };
-export { type OrderChangeRequest } from '../features/orders/orderChangeRequest.ts';
-export { type NewOrderRequest } from '../features/orders/newOrderRequest.ts';
+export type { NewOrderRequest, OrderChangeRequest } from '@ruby/orders';
 export type {
   ActivityRow,
   CashMovement,

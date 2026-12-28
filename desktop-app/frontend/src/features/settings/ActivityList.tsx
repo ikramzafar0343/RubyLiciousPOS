@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState, type ReactElement } from 'react';
 import type { ActivityRow } from '@ruby/desktop-backend/bridge';
 import { Button } from '@ruby/design';
 import { ask } from '@/shared/counter/bridge';
-import { dayOf, timeOf } from '@/shared/format/dates';
+import { dayOf, timeOf } from '@ruby/orders';
 import { Card } from '@/shared/ui/Card';
 import { LoadingMessage, ProblemMessage } from '@/shared/ui/Message';
 import styles from './ActivityList.module.css';

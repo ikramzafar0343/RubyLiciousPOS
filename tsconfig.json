@@ -19,6 +19,6 @@
     "types": ["node"],
     "jsx": "react-jsx"
   },
-  "include": ["shared", "desktop-app", "cloud", "tests", "scripts", "*.ts"],
-  "exclude": ["**/node_modules", "**/dist", "desktop-app/frontend"]
+  "include": ["shared", "desktop-app", "mobile-app", "cloud", "tests", "scripts", "*.ts"],
+  "exclude": ["**/node_modules", "**/dist", "desktop-app/frontend", "mobile-app/frontend"]
 }

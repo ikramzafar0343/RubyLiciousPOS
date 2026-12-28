@@ -3,7 +3,7 @@
 import { useEffect, useRef, type ReactElement } from 'react';
 import { calculateLineTotal, formatRupees } from '@ruby/business-rules';
 import { Stepper } from '@ruby/design';
-import { areLinesLocked, changeQuantity, chooseNextSauce, type Cart, type CartLine } from '@/shared/cart/cart';
+import { areLinesLocked, type Cart, type CartLine, changeQuantity, chooseNextSauce } from '@ruby/orders';
 import { useCartActions } from '@/shared/cart/CartProvider';
 import { Dish } from '@/shared/ui/Dish';
 import styles from './CartLines.module.css';

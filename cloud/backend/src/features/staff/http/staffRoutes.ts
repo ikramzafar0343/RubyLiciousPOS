@@ -1,4 +1,6 @@
 import {
+  phonePaths,
+  phoneStaffListSchema,
   problemSchema,
   staffChangeRequestSchema,
   staffChangeResponseSchema,
@@ -10,7 +12,7 @@ import type { FastifyInstance } from 'fastify';
 import type { Pool } from 'pg';
 import { noQuery } from '../../../platform/noQuery.ts';
 import type { Admission, RequestLimits } from '../../devices/admitDevice.ts';
-import { changeStaff, listStaff } from '../application/changeStaff.ts';
+import { changeStaff, listPhoneStaff, listStaff } from '../application/changeStaff.ts';
 
 export function registerStaffRoutes(
   app: FastifyInstance,
@@ -25,6 +27,14 @@ export function registerStaffRoutes(
       schema: { querystring: noQuery, response: { 200: staffListSchema, default: problemSchema } },
     },
     (request) => listStaff(pool, deviceOf(request)),
+  );
+  app.get(
+    phonePaths.staff,
+    {
+      onRequest: admit('read', limits.readsPerDevice),
+      schema: { querystring: noQuery, response: { 200: phoneStaffListSchema, default: problemSchema } },
+    },
+    (request) => listPhoneStaff(pool, deviceOf(request)),
   );
   app.post<{ Body: StaffChangeRequest }>(
     staffPaths.changes,

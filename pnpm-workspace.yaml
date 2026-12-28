@@ -1,6 +1,7 @@
 packages:
   - shared/*
   - desktop-app/*
+  - mobile-app/*
   - cloud/*
   - tests
 savePrefix: ''

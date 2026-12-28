@@ -7,7 +7,7 @@ import type { Dashboard, DashboardPeriod, StageCount, StockItem } from '@ruby/de
 import { classNames, Icon, stageNames } from '@ruby/design';
 import { useStatus } from '@/shared/counter/CounterProvider';
 import { useRead } from '@/shared/counter/useRead';
-import { countText } from '@/shared/format/text';
+import { countText } from '@ruby/orders';
 import { Card, Cards } from '@/shared/ui/Card';
 import { Dish } from '@/shared/ui/Dish';
 import { LoadingMessage, ProblemMessage } from '@/shared/ui/Message';

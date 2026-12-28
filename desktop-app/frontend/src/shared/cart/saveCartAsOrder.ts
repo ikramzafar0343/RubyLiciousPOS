@@ -1,6 +1,6 @@
 import { toPaisa, type OrderStage, type Paisa } from '@ruby/business-rules';
 import { ask } from '@/shared/counter/bridge';
-import { cartTotals, cashPayment, toNewOrder, toOrderChange, type Cart } from './cart';
+import { type Cart, cartTotals, cashPayment, toNewOrder, toOrderChange } from '@ruby/orders';
 import type { FinishedSale } from './CartProvider';
 
 type SaveResult =

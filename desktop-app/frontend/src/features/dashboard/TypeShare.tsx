@@ -2,7 +2,7 @@ import type { ReactElement } from 'react';
 import { formatRupees, toPaisa } from '@ruby/business-rules';
 import type { Dashboard } from '@ruby/desktop-backend/bridge';
 import { classNames } from '@ruby/design';
-import { orderTypeList, orderTypeNames } from '@/shared/orders/orderText';
+import { orderTypeList, orderTypeNames } from '@ruby/orders';
 import { Card } from '@/shared/ui/Card';
 import { withoutRs } from './chartMath';
 import styles from './TypeShare.module.css';

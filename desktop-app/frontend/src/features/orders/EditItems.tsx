@@ -4,10 +4,8 @@ import { useState, type ReactElement } from 'react';
 import { formatRupees, sizeNames, type Paisa } from '@ruby/business-rules';
 import type { MenuItem } from '@ruby/desktop-backend/bridge';
 import { Icon, IconButton, Stepper, TextField } from '@ruby/design';
-import { addLine, changeQuantity, newLine, type CartLine } from '@/shared/cart/cart';
-import { matches } from '@/shared/menu/menuLists';
+import { addLine, type CartLine, changeQuantity, lineDetails, matches, newLine } from '@ruby/orders';
 import { useMenu } from '@/shared/menu/MenuProvider';
-import { lineDetails } from '@/shared/orders/orderText';
 import { Dish } from '@/shared/ui/Dish';
 import styles from './EditItems.module.css';
 

@@ -1,9 +1,8 @@
 import type { ReactElement } from 'react';
 import { calculateLineTotal, formatRupees } from '@ruby/business-rules';
 import type { OrderView, ReceiptWords } from '@ruby/desktop-backend/bridge';
-import { dayOf, timeOf } from '@/shared/format/dates';
+import { dayOf, lineDetails, lineText, paymentLook, timeOf, typeAndPlace } from '@ruby/orders';
 import styles from './OrderPapers.module.css';
-import { lineDetails, lineText, paymentLook, typeAndPlace } from './orderText';
 
 const paymentWords = {
   paid: 'Paid',

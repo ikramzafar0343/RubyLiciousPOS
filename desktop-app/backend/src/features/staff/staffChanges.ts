@@ -15,7 +15,7 @@ import {
   type SqliteDatabase,
 } from '@ruby/desktop-database';
 import type { CloudClient } from '../../cloud/cloudClient.ts';
-import { hashPin, isPinRight } from '../../security/pinHash.ts';
+import { hashPhonePin, hashPin, isPinRight } from '../../security/pinHash.ts';
 import type { StaffSession } from './staffSession.ts';
 
 export interface StaffForm {
@@ -78,7 +78,12 @@ async function checkAndHash(
   return {
     mutationId: createUuidV7(new Date()),
     baseVersion,
-    staff: { ...member, name: form.name.trim(), pin: newPin === null ? null : await hashPin(newPin) },
+    staff: {
+      ...member,
+      name: form.name.trim(),
+      pin: newPin === null ? null : await hashPin(newPin),
+      ...(newPin === null ? {} : { phonePin: await hashPhonePin(newPin) }),
+    },
   };
 }
 

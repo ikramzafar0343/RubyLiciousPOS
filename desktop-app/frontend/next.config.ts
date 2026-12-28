@@ -8,7 +8,13 @@ const config: NextConfig = {
   poweredByHeader: false,
   devIndicators: false,
   images: { unoptimized: true },
-  transpilePackages: ['@ruby/business-rules', '@ruby/contracts', '@ruby/design', '@ruby/desktop-backend'],
+  transpilePackages: [
+    '@ruby/business-rules',
+    '@ruby/contracts',
+    '@ruby/design',
+    '@ruby/desktop-backend',
+    '@ruby/orders',
+  ],
   outputFileTracingRoot: new URL('../..', import.meta.url).pathname,
   turbopack: { root: new URL('../..', import.meta.url).pathname },
 };

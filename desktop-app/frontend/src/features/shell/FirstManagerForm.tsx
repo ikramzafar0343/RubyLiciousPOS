@@ -6,7 +6,7 @@ import { Button, TextField } from '@ruby/design';
 import { ask } from '@/shared/counter/bridge';
 import { cloudProblemText } from '@/shared/counter/cloudProblem';
 import { useSubmit } from '@/shared/counter/useSubmit';
-import { digitsOnly } from '@/shared/format/text';
+import { digitsOnly } from '@ruby/orders';
 import styles from './Forms.module.css';
 
 export function FirstManagerForm(): ReactElement {

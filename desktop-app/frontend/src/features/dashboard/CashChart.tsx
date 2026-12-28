@@ -4,7 +4,7 @@ import { useId, useState, type ReactElement } from 'react';
 import { formatRupees, toPaisa } from '@ruby/business-rules';
 import type { Dashboard, DashboardPeriod } from '@ruby/desktop-backend/bridge';
 import { classNames, HatPattern } from '@ruby/design';
-import { hourOf, weekdayOf } from '@/shared/format/dates';
+import { hourOf, weekdayOf } from '@ruby/orders';
 import styles from './CashChart.module.css';
 import { chart, lineThrough, placesOf, roofFor, withoutRs } from './chartMath';
 

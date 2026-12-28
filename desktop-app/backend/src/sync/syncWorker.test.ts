@@ -8,7 +8,7 @@ import { afterEach, beforeEach, expect, test } from 'vitest';
 import { makeOrder, openTestDatabase, testStaffId, type TestDatabase } from '../../test-support/orderFixtures.ts';
 import { saveNewOrder } from '../features/orders/saveNewOrder.ts';
 import { createCloudClient, type CloudAnswer } from '../cloud/cloudClient.ts';
-import { BatchSize, retryDelayMs } from './retryDelay.ts';
+import { BatchSize, retryDelayMs } from '@ruby/sync';
 import { syncOnce, type SyncCloud } from './syncOnce.ts';
 import { startSyncWorker } from './syncWorker.ts';
 

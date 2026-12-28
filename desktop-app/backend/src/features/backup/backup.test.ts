@@ -174,13 +174,13 @@ test('a file that is not a backup is refused with plain words', () => {
 
 test('an update of the tables makes a backup first, and a failed update puts it back', async () => {
   sell(2);
-  database.exec('DELETE FROM schema_migrations WHERE number = 10');
+  database.exec('DELETE FROM schema_migrations WHERE number = 11');
   database.close();
-  // Running migration 10 a second time fails, because its columns are already there.
+  // Running migration 11 a second time fails, because its columns are already there.
   await assert.rejects(openSafely(folder, new Date()), /duplicate column/);
   const [made] = readBackupNames(readdirSync(join(folder, 'backups')));
   assert.ok(made?.name.endsWith('-update.db'));
   assert.equal(countIn(join(folder, 'pos.db')), 2);
   database = new SqliteDriver(join(folder, 'pos.db'));
-  assert.equal(database.prepare('SELECT max(number) FROM schema_migrations').pluck().get(), 9);
+  assert.equal(database.prepare('SELECT max(number) FROM schema_migrations').pluck().get(), 10);
 });

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { addCounterSetupCode } from '@ruby/cloud-database';
+import { addSetupCode } from '@ruby/cloud-database';
 import { saveNewOrder } from '@ruby/desktop-backend';
 import { makeOrder } from '@ruby/desktop-backend/test-support';
 import { readDevice, readSyncStatus } from '@ruby/desktop-database';
@@ -37,7 +37,7 @@ function newCounter(): NewCounter {
 async function serverCode(): Promise<string> {
   const client = await shop.cloud.owner.connect();
   try {
-    return await addCounterSetupCode(client, shop.restaurantId, 'Counter 1');
+    return await addSetupCode(client, shop.restaurantId, 'counter', 'Counter 1');
   } finally {
     client.release();
   }

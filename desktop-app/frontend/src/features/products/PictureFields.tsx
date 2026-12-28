@@ -3,7 +3,7 @@
 import { useState, type ReactElement } from 'react';
 import { classNames, FieldGroup } from '@ruby/design';
 import { ask } from '@/shared/counter/bridge';
-import { pictureAddress, pictureNames } from '@/shared/menu/pictures';
+import { pictureAddress, pictureNames } from '@ruby/orders';
 import { Dish } from '@/shared/ui/Dish';
 import { toSmallPicture } from './photo';
 import styles from './PictureFields.module.css';

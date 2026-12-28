@@ -1,0 +1,17 @@
+{
+  "name": "@ruby/mobile-database",
+  "version": "0.3.0",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "exports": "./index.ts",
+  "dependencies": {
+    "@ruby/business-rules": "workspace:*",
+    "@ruby/contracts": "workspace:*",
+    "@ruby/orders": "workspace:*",
+    "@ruby/sync": "workspace:*"
+  },
+  "devDependencies": {
+    "fake-indexeddb": "6.2.9"
+  }
+}

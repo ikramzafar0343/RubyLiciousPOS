@@ -26,7 +26,7 @@ export function createAdmission(pool: Pool, limits: RequestLimits): Admission {
   return {
     admit: (action, limit) => async (request) => {
       await countRequest(pool, addressBucket(request.ip), limits.perAddress);
-      const device = await identifyDevice(pool, request.headers.authorization);
+      const device = await identifyDevice(pool, request.headers);
       await countRequest(pool, `${action}:${device.deviceId}`, limit);
       devices.set(request, device);
     },

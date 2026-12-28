@@ -5,7 +5,7 @@ import { createUuidV7, rupees } from '@ruby/business-rules';
 import { Button, TextField } from '@ruby/design';
 import { ask } from '@/shared/counter/bridge';
 import { useStaff } from '@/shared/counter/CounterProvider';
-import { digitsOnly } from '@/shared/format/text';
+import { digitsOnly } from '@ruby/orders';
 import { useSubmit } from '@/shared/counter/useSubmit';
 import styles from './Forms.module.css';
 

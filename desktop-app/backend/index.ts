@@ -1,4 +1,4 @@
-export type { NewOrderRequest } from './src/features/orders/newOrderRequest.ts';
+export type { NewOrderRequest } from '@ruby/orders';
 export { saveNewOrder } from './src/features/orders/saveNewOrder.ts';
 export { createCloudClient, type CloudAnswer, type CloudClient } from './src/cloud/cloudClient.ts';
 export { syncOnce, type SyncJob, type SyncResult } from './src/sync/syncOnce.ts';

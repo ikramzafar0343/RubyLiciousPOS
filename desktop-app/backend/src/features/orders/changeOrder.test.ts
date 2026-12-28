@@ -14,8 +14,7 @@ import {
 import type { Actor } from '../staff/approval.ts';
 import { startShift } from '../shifts/shifts.ts';
 import { changeOrder } from './changeOrder.ts';
-import type { NewOrderRequest } from './newOrderRequest.ts';
-import type { OrderChangeRequest } from './orderChangeRequest.ts';
+import type { NewOrderRequest, OrderChangeRequest } from '@ruby/orders';
 import { saveNewOrder } from './saveNewOrder.ts';
 
 let database: TestDatabase;

@@ -3,9 +3,8 @@
 import { useState, type ReactElement } from 'react';
 import { formatRupees, likelyCash, rupees, toPaisa, type Paisa } from '@ruby/business-rules';
 import { classNames, Icon } from '@ruby/design';
-import { areLinesLocked, dueOf, type Cart } from '@/shared/cart/cart';
+import { areLinesLocked, type Cart, countText, digitsOnly, dueOf } from '@ruby/orders';
 import { useCartActions } from '@/shared/cart/CartProvider';
-import { countText, digitsOnly } from '@/shared/format/text';
 import styles from './PayBox.module.css';
 
 export function PayBox({ cart }: { readonly cart: Cart }): ReactElement {

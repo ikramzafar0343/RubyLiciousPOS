@@ -1,7 +1,7 @@
 import type { ReactElement } from 'react';
 import type { Staff } from '@ruby/desktop-backend/bridge';
 import { classNames } from '@ruby/design';
-import { initialsOf } from '@/shared/format/text';
+import { initialsOf } from '@ruby/orders';
 import styles from './PeoplePicker.module.css';
 
 interface PeoplePickerProps {

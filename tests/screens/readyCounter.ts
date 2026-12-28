@@ -1,4 +1,4 @@
-import { addCounterSetupCode } from '@ruby/cloud-database';
+import { addSetupCode } from '@ruby/cloud-database';
 import type { Shop } from '../support/shop.ts';
 import type { CounterWindow } from './counterWindow.ts';
 
@@ -7,7 +7,7 @@ export const managerPin = '583021';
 export async function setupCodeFor(shop: Shop): Promise<string> {
   const client = await shop.cloud.owner.connect();
   try {
-    return await addCounterSetupCode(client, shop.restaurantId, 'Counter 1');
+    return await addSetupCode(client, shop.restaurantId, 'counter', 'Counter 1');
   } finally {
     client.release();
   }

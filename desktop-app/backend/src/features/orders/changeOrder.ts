@@ -1,12 +1,5 @@
-import { createHash } from 'node:crypto';
-import {
-  calculateOrderTotals,
-  formatRupees,
-  orderChangeAction,
-  RuleError,
-  type OrderTotals,
-} from '@ruby/business-rules';
-import { canonicalJson, type OrderChangedPayload, type OrderChangeKind } from '@ruby/contracts';
+import { calculateOrderTotals, RuleError } from '@ruby/business-rules';
+import type { OrderChangedPayload } from '@ruby/contracts';
 import {
   acceptReview,
   findOpenShift,
@@ -22,10 +15,20 @@ import {
   type OrderView,
   type SqliteDatabase,
 } from '@ruby/desktop-database';
+import {
+  actionOf,
+  activityOf,
+  changedParts,
+  checkOrderChange,
+  describeChange,
+  kindOf,
+  kitchenLines,
+  type OrderChangeRequest,
+} from '@ruby/orders';
 import { addToOutbox, approvalFor } from '../outbox/addToOutbox.ts';
-import { queueOrderPapers, type OrderEvent } from '../printing/queuePapers.ts';
+import { queueOrderPapers } from '../printing/queuePapers.ts';
 import { authorise, logActivity, type Actor } from '../staff/approval.ts';
-import { checkOrderChange, type CheckedChange, type OrderChangeRequest } from './orderChangeRequest.ts';
+import { checksumOf } from './checksum.ts';
 
 export interface ChangeOrderResult {
   readonly orderNumber: string;
@@ -45,7 +48,7 @@ export function changeOrder(
   /** Another counter's order may be edited only while this PC is online (SYN-16). */
   isOnline = false,
 ): ChangeOrderResult {
-  const requestChecksum = createHash('sha256').update(canonicalJson(request)).digest('hex');
+  const requestChecksum = checksumOf(request);
   return inTransaction(database, () => {
     const saved = findOrderChange(database, request.changeId);
     if (saved) {
@@ -58,15 +61,8 @@ export function changeOrder(
     if (!order) throw new RuleError('orderNotFound', 'This order is not here any more');
     const totals = calculateOrderTotals({ ...order, lines: request.lines });
     const change = checkOrderChange(order, request, totals, isOnline);
-    const detail = describe(order, request, totals);
-    const action = orderChangeAction({
-      hasRefund: request.refund !== null,
-      isClosing: change.isClosing,
-      areDetailsChanged: change.areDetailsChanged,
-      wasPaid: order.keptPaisa > 0,
-      isReview: request.isReviewed,
-      hasPayment: request.payment !== null,
-    });
+    const detail = describeChange(order, request, totals);
+    const action = actionOf(order, request, change);
     const approvalId = authorise(
       database,
       actor,
@@ -102,7 +98,7 @@ export function changeOrder(
     if (!request.isReviewed || !isRefusedByCloud(database, order.orderId)) {
       const approval = approvalFor(approvalId, actor.manager);
       const payload: OrderChangedPayload = {
-        ...payloadOf(order, request, change, totals),
+        ...changedParts(order, request, change, totals),
         change: kind,
         action,
         approval,
@@ -115,7 +111,16 @@ export function changeOrder(
       );
     }
     if (request.isReviewed) acceptReview(database, order.orderId, changedAt);
-    queueOrderPapers(database, paperEvent(order, request, change), now);
+    queueOrderPapers(
+      database,
+      {
+        orderId: order.orderId,
+        ...kitchenLines(order, request, change),
+        isPaidNow: request.payment !== null && change.keptPaisa > 0,
+        isCashMoved: request.payment?.method === 'cash' || request.refund !== null,
+      },
+      now,
+    );
     logActivity(database, actor.staff, activityOf(kind, change), order.orderId, detail, now);
     return { orderNumber: order.orderNumber, alreadySaved: false };
   });
@@ -144,58 +149,4 @@ function saveMoney(
     });
   }
   return shift.shiftId;
-}
-
-/** Only what changed, so two counters that change different things do not disagree. */
-function payloadOf(
-  order: OrderView,
-  request: OrderChangeRequest,
-  change: CheckedChange,
-  totals: OrderTotals,
-): Omit<OrderChangedPayload, 'change' | 'action' | 'approval' | 'shiftId'> {
-  const { orderType, tableName, customerPhone, deliveryAddress, lines, payment, refund, isDeleted, reason } = request;
-  return {
-    seenVersion: order.cloudVersion,
-    stage: change.stage === order.stage ? null : change.stage,
-    details: change.areDetailsChanged ? { orderType, tableName, customerPhone, deliveryAddress, lines, totals } : null,
-    payment,
-    refund,
-    isDeleted,
-    reason,
-  };
-}
-
-function kindOf(request: OrderChangeRequest, change: CheckedChange): OrderChangeKind {
-  if (request.isDeleted) return 'deleted';
-  if (request.isReviewed) return 'reviewed';
-  if (change.areDetailsChanged) return 'edited';
-  return request.payment ? 'paid' : 'stageMoved';
-}
-
-function activityOf(kind: OrderChangeKind, change: CheckedChange): string {
-  if (kind === 'stageMoved') return change.stage === 'cancelled' ? 'orderCancelled' : `order.${change.stage}`;
-  return { deleted: 'orderDeleted', edited: 'orderEdited', paid: 'orderPaid', reviewed: 'orderReviewed' }[kind];
-}
-
-function describe(order: OrderView, request: OrderChangeRequest, totals: OrderTotals): string {
-  const parts = [`${order.orderNumber}, ${formatRupees(totals.totalPaisa)}`];
-  if (request.payment) parts.push(`took ${formatRupees(request.payment.amountPaisa)}`);
-  if (request.refund) parts.push(`gave back ${formatRupees(request.refund.amountPaisa)}`);
-  if (request.reason) parts.push(request.reason);
-  return parts.join(', ');
-}
-
-/** The kitchen gets a ticket when an order is sent, when its items change, and when it must stop cooking. */
-function paperEvent(order: OrderView, request: OrderChangeRequest, change: CheckedChange): OrderEvent {
-  const isInKitchen = order.stage === 'kitchen' || order.stage === 'ready';
-  // Food that is ready cannot be stopped any more.
-  const isTooLate = change.isClosing && order.stage === 'ready';
-  const isCookedNow = !change.isClosing && (isInKitchen || (order.stage === 'held' && change.stage === 'kitchen'));
-  return {
-    orderId: order.orderId,
-    kitchenHad: isInKitchen && !isTooLate ? order.lines : null,
-    kitchenNeeds: isCookedNow ? request.lines : null,
-    isPaidNow: request.payment !== null && change.keptPaisa > 0,
-    isCashMoved: request.payment?.method === 'cash' || request.refund !== null,
-  };
 }

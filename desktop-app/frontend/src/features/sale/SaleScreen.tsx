@@ -3,10 +3,8 @@
 import { useCallback, useDeferredValue, useMemo, useState, type ReactElement } from 'react';
 import type { MenuItem } from '@ruby/desktop-backend/bridge';
 import { TextField } from '@ruby/design';
-import { areLinesLocked } from '@/shared/cart/cart';
+import { areLinesLocked, countText, groupByHeading, itemsIn, matches } from '@ruby/orders';
 import { useCartActions, useCartState } from '@/shared/cart/CartProvider';
-import { countText } from '@/shared/format/text';
-import { groupByHeading, itemsIn, matches } from '@/shared/menu/menuLists';
 import { useMenu } from '@/shared/menu/MenuProvider';
 import { EmptyMessage, LoadingMessage, ProblemMessage } from '@/shared/ui/Message';
 import { ScrollArea, Screen } from '@/shared/ui/Screen';

@@ -24,6 +24,9 @@ services:
         value: 0.0.0.0
       - key: PORT
         value: '10000'
+      # The phone app is not built on this test server.
+      - key: PHONE_APP_FOLDER
+        value: none
       - key: DATABASE_POOL_SIZE
         value: '10'
       - key: DATABASE_DOMAIN

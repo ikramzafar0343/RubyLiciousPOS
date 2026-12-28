@@ -44,6 +44,30 @@ The tests in `tests/screens` open the real, built app, type and tap like a perso
 | Automatic check of colours, labels and roles (axe, WCAG 2.2 AA) | No problem found on 13 views |
 | JavaScript for the first screen | 159 KB with gzip, 136 KB with Brotli. The limit is 150 KB |
 
+## Phone app test results
+
+The tests in `tests/screens/phone*.screen.ts` open the real, built app in Chromium in the size of a phone, with the real API and PostgreSQL. **It has not run on a real phone or with a real Bluetooth printer.** So the gates G1 to G6 in `docs/rules/04` are still open.
+
+| Test | Result |
+|---|---|
+| Setup code, PIN, wrong PIN, start shift | Works |
+| Sizes, search, cash and change, pay later, hold, delivery address | Works |
+| Orders: ready, hand over, edit, undo, take cash, delete with a manager's PIN, receipt | Works |
+| Cash out with a manager's PIN, close the shift with a difference | Works. The closed shift reaches the cloud |
+| Server off: open the app again, sign in, sell 3 orders, server on | The app opens, every order arrives once |
+| 500 orders offline, 50 more while they are sent, cuts at every step, 100 repeats | All in the cloud once, money matches for every day (without the screens) |
+| Phone and counter change the same order | Settled by the same rules as two counters |
+| App closed with an unfinished order | The order is still there |
+| Second window | Says "POS is already open" and cannot sell |
+| New version of the app | Waits for a tap, and not while an order is open |
+| Printer that loses the connection in the middle (pretend printer) | Asks "Did this paper come out?" and prints nothing twice by itself |
+| What the offline store of the app holds | Only the app itself. No orders, no logins |
+| Database step 11 on the PC, forced to fail in the packed app | The backup is put back |
+| Every screen on 390 and 360 px wide | No sideways scrolling, nothing cut off, buttons at least 44 px high |
+| Automatic check of colours, labels and roles (axe, WCAG 2.2 AA) | No problem found on 16 views |
+| JavaScript for the first screen | 139 KB with Brotli. The limit is 150 KB |
+| Tap on a dish until it shows, processor 4 times slower | 37 ms at most. The app opened in 0.5 seconds |
+
 ## Sync test results
 
 Real counter code and SQLite files, the real API and a real PostgreSQL 18.7, all on one Linux test machine.
@@ -115,6 +139,7 @@ The owner asked on 28 December 2026 to start without an online server and to con
 | New PC without any server: first manager, shift, cash sale, new cashier | Works, in the real app |
 | 35 orders sold alone by two people, then a cloud | All in the cloud, same total, each with the right person, also one who had left |
 | Connection cut at 4 places while connecting, app restarted, a cashier added in between | One device, everyone and every order in the cloud |
+| PINs typed before the cloud came | Work on phones too |
 | Cloud already in use, wrong code, wrong address | Refused. Nothing changes, and the PC goes on alone |
 | Backup of a PC that works alone, put back and then connected | Works |
 | Wrong manager PIN, easy PIN, PIN in use, last manager, second "first manager" | Refused as with a cloud |
@@ -203,18 +228,26 @@ Only Render itself can prove these: the certificate of its database, the visitor
 - The owner's cloud account (SEC-05). It waits for the hosting choice. Until then the restaurant is added with a command on the server.
 - Sending the counter's own login records (signed in, wrong PIN, locked) to the cloud. They are saved on the PC.
 - Replacing the login of a device without setting it up again (part of SEC-03). Today a device can be blocked and set up again with a new code.
-- PINs for the phone app. It needs a second kind of PIN hash, so staff must enter their PINs again when it is added.
+- A button in the counter app that makes a setup code for a phone or blocks a lost phone. Today both are commands on the server.
 - A repair tool for an order that the cloud refused at its first sending. Such an order takes no more changes from the cloud.
 - A shift's money shown on another counter. Shifts go to the cloud, but a payment downloaded from another counter belongs to no shift on this PC.
 - The nightly check that compares PC and cloud totals (SYN-15), its alerts, and the 30-day clean-up of sent entries.
 - A QR code on the receipt. No tax authority has confirmed anything, so there is nothing true to show (TAX-02).
-- Phone app.
 - Signing the installer (needs a certificate) and automatic updates (need signing and hosting).
 - Hosting. The API has run only on a test machine.
 - Backups of the cloud database. They depend on the hosting choice.
 - Encryption of the backup files. Anyone with the second disk can read the orders and names on it.
 - Discounts (SEC-15). The limit above which a manager must approve is not decided.
 - Tax calculation. It waits for the owner's answers in `docs/rules/13-tax.md`.
+
+## Known limits of the phone app
+
+- PINs that were saved before counter version 0.3.0 do not work on phones. A manager types them again in the counter app.
+- A new phone reads the whole history once when it is set up. It keeps only open orders and the last 7 days.
+- The words on a receipt printed by a phone are fixed. The words that a manager changes on the counter are not sent to phones.
+- Each phone has its own cash and its own shift.
+- Products, stock and the dashboard are only in the counter app, as in the approved design.
+- It syncs only while it is open. Chrome cannot promise more.
 
 ## Known limits of sync
 
@@ -240,6 +273,7 @@ Only Render itself can prove these: the certificate of its database, the visitor
 - An order with a detail that the cloud would refuse, such as a name that is too long, is refused on the PC before it is saved. The screen limits what can be typed.
 - Additions to the design for printing: choosing the printer, paper width, test page, shift report and drawer in Settings, an address on the receipt, print buttons and paper states on an order, "Check printer" and "Did it print?", and an Open drawer button on Shift.
 - Other additions to the design: a sign on every screen that opens the internet, sync and printer facts, a reason when an order is cancelled, deleted or refunded, a question before a shift is closed, a second typing of a new PIN, a Save button for the receipt words, the Backups card and restore screens, the Needs review page and its red line on an order, and a warning when stock is below zero.
+- Additions to the design for the phone: the page "This phone" with internet, shift, cash in and out, printer and update, the setup screens, the question before locking when orders wait, and the print buttons.
 - A product or a stock item is deleted without a question, and Undo puts it back.
 - A cashier can count stock and take cash out only with a manager's PIN.
 
@@ -247,4 +281,5 @@ Only Render itself can prove these: the certificate of its database, the visitor
 
 1. Start and sell on a real Windows PC without a server.
 2. Choose a host for the cloud, then connect the PC.
-3. The printer test sheet with the shop's own printer.
+3. The phone app on a real Android phone (gates G1 to G6 in `docs/rules/04`). It needs the cloud.
+4. The printer test sheet with the shop's own printers.

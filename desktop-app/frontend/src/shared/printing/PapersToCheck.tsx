@@ -7,7 +7,7 @@ import { ask } from '@/shared/counter/bridge';
 import { useStatus } from '@/shared/counter/CounterProvider';
 import { useRead } from '@/shared/counter/useRead';
 import { useFeedback } from '@/shared/feedback/ToastProvider';
-import { dayOf, timeOf } from '@/shared/format/dates';
+import { dayOf, timeOf } from '@ruby/orders';
 import styles from './PapersToCheck.module.css';
 import { paperName, problemText } from './printerText';
 

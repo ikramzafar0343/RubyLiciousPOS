@@ -1,0 +1,80 @@
+.ticket {
+  flex: none;
+  padding: 14px 16px 16px;
+  border-radius: 22px;
+  background: var(--white);
+}
+
+.cancelled {
+  opacity: 0.8;
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.number {
+  flex: 1 1 0;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 26px;
+}
+
+.meta {
+  color: var(--text-muted);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.items {
+  margin: 10px 0;
+  padding: 10px 0;
+  border-top: 1px solid var(--line-soft);
+  border-bottom: 1px solid var(--line-soft);
+  line-height: 22px;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+
+.bottom {
+  display: flex;
+  align-items: center;
+  margin: -6px -10px -6px 0;
+}
+
+.total {
+  flex: 1 1 0;
+  font: 700 21px/26px var(--font-heading);
+  white-space: nowrap;
+}
+
+.tools {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.waiting {
+  margin-top: 6px;
+  color: var(--stage-held);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.review {
+  margin-top: 6px;
+  color: var(--danger);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.steps {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.steps > button {
+  padding: 0 8px;
+}

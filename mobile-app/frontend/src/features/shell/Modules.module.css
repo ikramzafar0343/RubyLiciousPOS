@@ -1,0 +1,52 @@
+.app {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  background: var(--ivory);
+}
+
+.module {
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.module[hidden] {
+  display: none;
+}
+
+.nav {
+  flex: none;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding: 0 16px calc(14px + env(safe-area-inset-bottom));
+  background: var(--ink);
+}
+
+.tab {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 48px;
+  border-radius: 12px;
+  color: var(--on-dark-strong);
+  font-weight: 700;
+}
+
+.on {
+  background: var(--dark-raised);
+  color: var(--gold);
+}
+
+.badge {
+  min-width: 24px;
+  padding: 0 6px;
+  border-radius: 12px;
+  background: var(--brand-red);
+  color: var(--white);
+  font-size: 13px;
+  line-height: 24px;
+}

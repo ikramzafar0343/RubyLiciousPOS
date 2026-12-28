@@ -1,0 +1,120 @@
+.sheet {
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding-top: env(safe-area-inset-top);
+  background: var(--ink);
+  color: var(--ivory);
+}
+
+.header {
+  flex: none;
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 12px 20px 14px 8px;
+}
+
+.back {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+}
+
+.titles {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 6px 0 0 8px;
+}
+
+.number {
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 32px;
+}
+
+.badges {
+  display: flex;
+  gap: 8px;
+  min-height: 26px;
+  margin-top: 6px;
+}
+
+.clear {
+  height: 44px;
+  padding-left: 12px;
+  color: var(--on-dark-strong);
+  font-weight: 600;
+}
+
+.notice {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 20px 14px;
+  padding: 4px 6px 4px 14px;
+  border-radius: 12px;
+  background: var(--ivory);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.noticeText {
+  flex: 1 1 0;
+}
+
+.seeOrders {
+  height: 44px;
+  padding: 0 10px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.body {
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.empty {
+  position: relative;
+  flex: 1 1 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  text-align: center;
+}
+
+.logo {
+  position: relative;
+  width: 168px;
+  height: 168px;
+}
+
+.promise {
+  position: relative;
+  margin-top: 20px;
+  color: var(--gold);
+  font: 600 26px/32px var(--font-heading);
+}
+
+.choose {
+  position: relative;
+  margin-top: 12px;
+}
+
+@media (max-height: 560px) {
+  .body {
+    overflow-y: auto;
+  }
+
+  .body > * {
+    flex: none;
+  }
+}

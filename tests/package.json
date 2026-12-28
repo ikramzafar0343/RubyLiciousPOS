@@ -1,6 +1,6 @@
 {
   "name": "@ruby/app-tests",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
   "devDependencies": {
@@ -10,6 +10,10 @@
     "@ruby/contracts": "workspace:*",
     "@ruby/desktop-backend": "workspace:*",
     "@ruby/desktop-database": "workspace:*",
+    "@ruby/mobile-backend": "workspace:*",
+    "@ruby/mobile-database": "workspace:*",
+    "@ruby/orders": "workspace:*",
+    "@ruby/sync": "workspace:*",
     "playwright-core": "1.63.0"
   }
 }

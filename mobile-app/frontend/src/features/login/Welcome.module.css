@@ -1,0 +1,101 @@
+.welcome {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  padding-top: env(safe-area-inset-top);
+  background: var(--ink);
+  color: var(--ivory);
+}
+
+.brand {
+  position: relative;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  height: 176px;
+  padding: 0 24px;
+}
+
+.promise {
+  color: var(--gold);
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 32px;
+}
+
+.text {
+  margin-top: 6px;
+  color: var(--on-dark-strong);
+  font-size: 15px;
+  line-height: 22px;
+}
+
+.area {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 0;
+  padding: 28px 24px calc(24px + env(safe-area-inset-bottom));
+  overflow-y: auto;
+  border-radius: 36px 36px 0 0;
+  background: var(--ivory);
+  color: var(--ink);
+}
+
+.form {
+  display: grid;
+  gap: 20px;
+}
+
+.title {
+  font-size: 34px;
+  font-weight: 600;
+  line-height: 40px;
+}
+
+.question {
+  margin-bottom: 18px;
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 32px;
+  text-align: center;
+}
+
+.help {
+  color: var(--text-muted);
+  font-size: 16px;
+  line-height: 24px;
+}
+
+.warning {
+  color: var(--danger);
+  font-weight: 700;
+}
+
+.steps {
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+}
+
+.notes {
+  display: grid;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+@media (max-height: 720px) {
+  .brand {
+    height: 112px;
+  }
+
+  .brand img {
+    width: 80px;
+    height: 80px;
+  }
+
+  .area {
+    padding-top: 18px;
+  }
+}

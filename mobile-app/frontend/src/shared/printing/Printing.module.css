@@ -1,0 +1,44 @@
+.box {
+  display: grid;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.buttons {
+  display: flex;
+  gap: 8px;
+}
+
+.none {
+  display: grid;
+  justify-items: start;
+  margin-top: 12px;
+}
+
+.link {
+  margin-left: -18px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.problem {
+  color: var(--danger);
+  font-weight: 700;
+}
+
+.problemOnDark {
+  color: var(--unpaid-on-dark);
+  font-weight: 700;
+}
+
+.papers {
+  display: grid;
+  gap: 8px;
+  list-style: none;
+}
+
+.question {
+  display: grid;
+  gap: 10px;
+  margin-top: 6px;
+}

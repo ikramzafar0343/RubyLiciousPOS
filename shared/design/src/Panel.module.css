@@ -29,6 +29,13 @@
   background: var(--ivory);
 }
 
+/* On a phone it covers the whole screen. */
+@media (max-width: 480px) {
+  .drawer > .content {
+    border-radius: 0;
+  }
+}
+
 .drawerHeader {
   flex: none;
   display: flex;

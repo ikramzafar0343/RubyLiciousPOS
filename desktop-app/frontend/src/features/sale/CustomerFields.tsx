@@ -1,9 +1,7 @@
 import type { ReactElement } from 'react';
 import { classNames } from '@ruby/design';
-import type { Cart } from '@/shared/cart/cart';
+import { type Cart, orderTypeList, orderTypeNames, phoneText, placeLabel, placeLimit } from '@ruby/orders';
 import { useCartActions } from '@/shared/cart/CartProvider';
-import { phoneText } from '@/shared/format/text';
-import { orderTypeList, orderTypeNames, placeLabel, placeLimit } from '@/shared/orders/orderText';
 import styles from './CustomerFields.module.css';
 
 export function CustomerFields({ cart }: { readonly cart: Cart }): ReactElement {

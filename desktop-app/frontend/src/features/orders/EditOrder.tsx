@@ -5,19 +5,23 @@ import { canMoveStage, formatRupees, orderStages, toPaisa } from '@ruby/business
 import type { OrderChangeRequest, OrderView } from '@ruby/desktop-backend/bridge';
 import { Button, Chip, classNames, Drawer, FieldGroup, Icon, stageNames, TextField } from '@ruby/design';
 import { useStatus } from '@/shared/counter/CounterProvider';
-import { businessDay, timeOf } from '@/shared/format/dates';
-import { phoneText } from '@/shared/format/text';
-import { useMenu } from '@/shared/menu/MenuProvider';
 import {
+  businessDay,
   canUndo,
   draftOf,
   isAnythingChanged,
   moneyOf,
   needsReason,
-  toChange,
   type OrderDraft,
-} from '@/shared/orders/orderChange';
-import { orderTypeList, orderTypeNames, placeLabel, placeLimit } from '@/shared/orders/orderText';
+  orderTypeList,
+  orderTypeNames,
+  phoneText,
+  placeLabel,
+  placeLimit,
+  timeOf,
+  toChange,
+} from '@ruby/orders';
+import { useMenu } from '@/shared/menu/MenuProvider';
 import { EditItems } from './EditItems';
 import styles from './EditOrder.module.css';
 

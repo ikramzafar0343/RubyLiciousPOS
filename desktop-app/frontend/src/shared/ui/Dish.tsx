@@ -1,8 +1,7 @@
 'use client';
 
 import { useState, type ReactElement } from 'react';
-import { pictureAddress } from '@/shared/menu/pictures';
-import { initialsOf } from '@/shared/format/text';
+import { initialsOf, pictureAddress } from '@ruby/orders';
 import styles from './Dish.module.css';
 
 interface DishProps {

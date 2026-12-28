@@ -1,36 +1,6 @@
-import type { OrderStage, Paisa } from '@ruby/business-rules';
-import type { OrderLinePayload, OrderType } from '@ruby/contracts';
+import type { OrderLinePayload } from '@ruby/contracts';
+import type { OrderView, StageCount } from '@ruby/orders';
 import type { SqliteDatabase, SqliteValue } from '../connection/sqliteDatabase.ts';
-
-export interface OrderView {
-  readonly orderId: string;
-  readonly orderNumber: string;
-  readonly businessDate: string;
-  readonly createdAt: string;
-  readonly orderType: OrderType;
-  readonly stage: OrderStage;
-  readonly tableName: string | null;
-  readonly customerName: string | null;
-  readonly customerPhone: string | null;
-  readonly deliveryAddress: string | null;
-  readonly discountPaisa: Paisa;
-  readonly chargesPaisa: Paisa;
-  readonly taxPaisa: Paisa;
-  readonly totalPaisa: Paisa;
-  /** Money received less money given back. */
-  readonly keptPaisa: Paisa;
-  readonly refundedPaisa: Paisa;
-  readonly version: number;
-  readonly editedAt: string | null;
-  /** False for an order made on another device. Without internet only that device may edit it (SYN-16). */
-  readonly isFromHere: boolean;
-  /** True until the cloud has confirmed that it has this order. */
-  readonly isWaitingToSync: boolean;
-  /** Why a person must look at this order, or null. */
-  readonly reviewReason: string | null;
-  readonly cloudVersion: number;
-  readonly lines: readonly OrderLinePayload[];
-}
 
 interface OrderRow extends Omit<OrderView, 'isFromHere' | 'isWaitingToSync' | 'lines'> {
   readonly isFromHere: number;
@@ -94,14 +64,6 @@ export function readFinishedOrders(database: SqliteDatabase, date: string, limit
     )
     .all(date, limit)
     .map(toOrder);
-}
-
-export interface StageCount {
-  readonly stage: OrderStage;
-  readonly isPaid: boolean;
-  readonly orders: number;
-  readonly totalPaisa: Paisa;
-  readonly keptPaisa: Paisa;
 }
 
 /** True counts and sums, also when a list shows only the newest orders. */
