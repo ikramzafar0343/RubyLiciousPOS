@@ -1,0 +1,21 @@
+.state {
+  margin: -8px 0 18px;
+  color: var(--danger);
+  font-weight: 700;
+}
+
+.switches {
+  margin-top: 20px;
+}
+
+.queue {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 8px;
+  font-size: 16px;
+}
+
+.number {
+  font: 600 64px/70px var(--font-heading);
+}

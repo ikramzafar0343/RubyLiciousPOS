@@ -1,0 +1,35 @@
+.rows {
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  gap: 18px;
+  padding: 14px 0;
+  border-top: 1px solid var(--line-soft);
+  font-size: 15px;
+}
+
+.when {
+  flex: none;
+  width: 140px;
+  color: var(--text-muted);
+}
+
+.who {
+  flex: none;
+  width: 130px;
+  overflow-wrap: anywhere;
+}
+
+.what {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.more {
+  display: grid;
+  place-items: center;
+  padding-top: 12px;
+}

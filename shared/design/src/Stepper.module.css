@@ -1,0 +1,40 @@
+.stepper {
+  flex: none;
+  display: flex;
+  align-items: center;
+}
+
+.outline {
+  border: 1px solid var(--line-strong);
+  border-radius: 22px;
+}
+
+.onDark {
+  margin-right: -14px;
+  color: var(--on-dark-strong);
+}
+
+.step {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+}
+
+.step:active {
+  opacity: 0.6;
+}
+
+.step:disabled {
+  opacity: 0.38;
+}
+
+.value {
+  min-width: 20px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.onDark .value {
+  color: var(--ivory);
+}

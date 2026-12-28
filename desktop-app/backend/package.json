@@ -1,0 +1,30 @@
+{
+  "name": "@ruby/desktop-backend",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./index.ts",
+    "./bridge": "./src/bridge/index.ts",
+    "./test-support": "./test-support/orderFixtures.ts",
+    "./test-support/keeper": "./test-support/testKeeper.ts"
+  },
+  "scripts": {
+    "build": "node scripts/buildApp.ts",
+    "start": "electron .",
+    "test:electron": "node test-support/runInElectron.ts"
+  },
+  "dependencies": {
+    "@ruby/business-rules": "workspace:*",
+    "@ruby/contracts": "workspace:*",
+    "@ruby/desktop-database": "workspace:*",
+    "ajv": "8.21.0",
+    "better-sqlite3": "13.2.0",
+    "typebox": "1.4.13"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "esbuild": "0.28.2"
+  },
+  "main": "dist/main.mjs"
+}

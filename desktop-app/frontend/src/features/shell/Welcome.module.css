@@ -1,0 +1,78 @@
+.welcome {
+  position: relative;
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--ink);
+  color: var(--ivory);
+}
+
+.plate {
+  position: absolute;
+  top: 50%;
+  left: 33%;
+  width: max(1500px, 105vw);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--ivory);
+  box-shadow:
+    0 0 0 14px var(--ink),
+    0 0 0 16px var(--gold);
+  transform: translateY(-50%);
+}
+
+.brand {
+  position: absolute;
+  top: 50%;
+  left: 5%;
+  width: 27%;
+  transform: translateY(-50%);
+}
+
+.logo {
+  width: 210px;
+  height: 210px;
+  margin: 0 0 22px -8px;
+}
+
+.promise {
+  font-size: 54px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 56px;
+}
+
+.text {
+  margin-top: 14px;
+  color: var(--on-dark-strong);
+  font-size: 17px;
+  line-height: 26px;
+}
+
+.hero {
+  position: absolute;
+  top: 50%;
+  left: 38%;
+  width: 27%;
+  aspect-ratio: 1;
+  mix-blend-mode: multiply;
+  transform: translateY(-54%);
+}
+
+.side {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  /* 372 px for the form, and 4 px at each side for the line around a chosen field. */
+  width: 380px;
+  height: 100%;
+  margin: 0 calc(4.5% - 4px) 0 auto;
+  padding: 24px 4px;
+  overflow: auto;
+  color: var(--ink);
+  scrollbar-width: none;
+}
+
+/* Centres short content and still lets long content scroll from its first line. */
+.side > * {
+  margin-block: auto;
+}

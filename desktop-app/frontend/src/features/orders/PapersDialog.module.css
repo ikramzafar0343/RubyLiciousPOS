@@ -1,0 +1,16 @@
+.papers {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 24px;
+  padding: 24px;
+  border-radius: 24px;
+  background: var(--line-soft);
+}
+
+.help {
+  margin-top: 18px;
+  color: var(--stage-cancelled);
+  text-align: center;
+}

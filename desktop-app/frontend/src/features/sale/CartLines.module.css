@@ -1,0 +1,72 @@
+.list {
+  flex: 1 1 0;
+  min-height: 88px;
+  margin: 0;
+  padding: 0 24px;
+  overflow-y: auto;
+  list-style: none;
+  scrollbar-color: var(--dark-line-strong) transparent;
+  scrollbar-width: thin;
+}
+
+.line {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 0;
+}
+
+.picture {
+  flex: none;
+  width: 60px;
+  height: 60px;
+  overflow: hidden;
+  border-radius: 20px;
+  background: var(--ivory);
+}
+
+.words {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.name {
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+}
+
+.size {
+  color: var(--on-dark);
+  font-size: 13px;
+  line-height: 19px;
+}
+
+.sauce {
+  min-height: 44px;
+  margin: -8px 0 -12px;
+  color: var(--gold);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+
+.numbers {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.price {
+  font: 700 16px/20px var(--font-heading);
+}
+
+.quantity {
+  color: var(--on-dark);
+  line-height: 32px;
+}

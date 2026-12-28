@@ -1,0 +1,117 @@
+.scroll {
+  flex: 1 1 0;
+  min-height: 0;
+  padding: 4px 28px 0;
+  overflow: auto;
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(240px, 1fr));
+  gap: 16px;
+  min-width: 1000px;
+  height: 100%;
+}
+
+.column {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: 28px 28px 0 0;
+  background: var(--column);
+}
+
+.header {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+}
+
+.icon {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+}
+
+.words {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.name {
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 24px;
+}
+
+.help {
+  font-size: 13px;
+  line-height: 17px;
+}
+
+.count {
+  font: 700 28px/32px var(--font-heading);
+}
+
+.held {
+  background: var(--stage-held-fill);
+  color: var(--stage-held);
+}
+
+.kitchen {
+  background: var(--stage-kitchen-fill);
+  color: var(--stage-kitchen);
+}
+
+.ready {
+  background: var(--stage-ready-fill);
+  color: var(--stage-ready);
+}
+
+.completed {
+  background: var(--stage-completed-fill);
+  color: var(--stage-completed);
+}
+
+.held .icon {
+  background: var(--stage-held);
+  color: var(--white);
+}
+
+.kitchen .icon {
+  background: var(--stage-kitchen);
+  color: var(--white);
+}
+
+.ready .icon {
+  background: var(--stage-ready);
+  color: var(--white);
+}
+
+.completed .icon {
+  background: var(--stage-completed);
+  color: var(--white);
+}
+
+.tickets {
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  padding: 12px 12px 20px;
+  overflow-y: auto;
+  scrollbar-color: var(--scrollbar) transparent;
+  scrollbar-width: thin;
+}
+
+.note {
+  margin: 32px 0;
+  color: var(--text-muted);
+  text-align: center;
+}

@@ -1,0 +1,15 @@
+{
+  "name": "@ruby/desktop-database",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": "./index.ts",
+  "dependencies": {
+    "@ruby/business-rules": "workspace:*",
+    "@ruby/contracts": "workspace:*",
+    "better-sqlite3": "13.2.0"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "9.6.0"
+  }
+}

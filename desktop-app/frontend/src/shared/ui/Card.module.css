@@ -1,0 +1,54 @@
+.cards {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 18px;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 28px 30px;
+  border-radius: 36px;
+  background: var(--white);
+}
+
+.full {
+  flex: 1 1 100%;
+}
+
+.wide {
+  flex: 1.4 1 420px;
+}
+
+.half {
+  flex: 1 1 360px;
+}
+
+.narrow {
+  flex: 1 1 280px;
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.titles {
+  flex: 1 1 200px;
+}
+
+.title {
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 28px;
+}
+
+.subtitle {
+  margin-top: 2px;
+  color: var(--text-muted);
+}

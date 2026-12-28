@@ -1,0 +1,224 @@
+import { businessDate, checkPermission, RuleError, type StaffAction } from '@ruby/business-rules';
+import type { ManagerProof } from '@ruby/contracts';
+import {
+  countOrders,
+  findOrder,
+  findSavedOrder,
+  isDeviceSetUp,
+  readActivity,
+  readDevice,
+  readFinishedOrders,
+  readMenu,
+  readOpenOrders,
+  readPrinterChoices,
+  readReceiptWords,
+  readStock,
+  readUnfinishedCart,
+  saveCloudAddress,
+  savePrinterChoices,
+  saveReceiptWords,
+  saveUnfinishedCart,
+  inTransaction,
+  readCashMovements,
+  readDrawerMoney,
+  searchOrders,
+  type Staff,
+} from '@ruby/desktop-database';
+import type { ActionInput, ActionName, ActionResults } from '../bridge/index.ts';
+import { deleteProduct, savePicture, saveProduct } from '../features/menu/menu.ts';
+import { changeOrder } from '../features/orders/changeOrder.ts';
+import { saveNewOrder } from '../features/orders/saveNewOrder.ts';
+import { readDashboard } from '../features/reports/dashboard.ts';
+import { setUpCounter } from '../features/setup/setUpCounter.ts';
+import { endShift, moveCash, requireShift, startShift } from '../features/shifts/shifts.ts';
+import { logActivity, type Actor } from '../features/staff/approval.ts';
+import { deleteStock, moveStock, saveStock } from '../features/stock/stock.ts';
+import type { CounterApp } from './counterApp.ts';
+import { PinRefused } from './pinRefused.ts';
+import { changeStaff } from './staffActions.ts';
+
+type Handlers = {
+  readonly [Name in ActionName]: (
+    app: CounterApp,
+    input: ActionInput<Name>,
+  ) => ActionResults[Name] | Promise<ActionResults[Name]>;
+};
+
+const pageSize = 20;
+const boardLimit = 100;
+const finishedLimit = 40;
+
+/** Every action checks here who is signed in and what that person may do. The screen is never trusted. */
+export const handlers: Handlers = {
+  readStatus: (app) => app.status(),
+  touch: (app) => {
+    app.session.touch();
+  },
+  setUp: async (app, { address, code }) => {
+    const { origin } = readCloudUrl(address);
+    const result = await setUpCounter(app.database, app.keeper, origin, code, app.closing.signal);
+    if (result.kind === 'ready') {
+      saveCloudAddress(app.database, origin);
+      await app.connect();
+    }
+    return result;
+  },
+  addFirstManager: (app, { pin, ...person }) => {
+    if (!isDeviceSetUp(app.database)) throw new RuleError('deviceNotSetUp', 'Set up this PC first');
+    return changeStaff(app, { ...person, role: 'manager', isActive: true, newPin: pin }, null);
+  },
+  signIn: (app, { staffId, pin }) => app.session.signIn(staffId, pin),
+  signOut: (app) => {
+    app.session.signOut();
+  },
+
+  startShift: (app, input) => {
+    startShift(app.database, input, app.session.requireStaff(), app.now());
+  },
+  readShift: (app) => {
+    app.session.requireStaff();
+    const shift = requireShift(app.database);
+    return {
+      shift,
+      money: readDrawerMoney(app.database, shift.shiftId),
+      movements: readCashMovements(app.database, shift.shiftId),
+    };
+  },
+  moveCash: async (app, { manager, ...movement }) => {
+    moveCash(app.database, movement, await actorOf(app, manager), app.now());
+  },
+  closeShift: (app, input) => endShift(app.database, input, app.session.requireStaff(), app.now()),
+
+  readMenu: (app) => {
+    app.session.requireStaff();
+    return readMenu(app.database);
+  },
+  saveProduct: (app, item) => {
+    saveProduct(app.database, item, app.session.requireStaff(), app.now());
+  },
+  deleteProduct: (app, { menuItemId }) => {
+    deleteProduct(app.database, menuItemId, app.session.requireStaff(), app.now());
+  },
+  savePicture: (app, { image }) => ({
+    pictureId: savePicture(app.database, image, app.session.requireStaff(), app.now()),
+  }),
+
+  readCart: (app) => {
+    app.session.requireStaff();
+    return readUnfinishedCart(app.database);
+  },
+  isOrderSaved: (app, { orderId }) => {
+    app.session.requireStaff();
+    return findSavedOrder(app.database, orderId) !== undefined;
+  },
+  saveCart: (app, { cart }) => {
+    app.session.requireStaff();
+    saveUnfinishedCart(app.database, cart);
+  },
+  saveOrder: (app, order) => {
+    const { staffId } = app.session.requireStaff();
+    requireShift(app.database);
+    const result = saveNewOrder(app.database, order, staffId, app.now());
+    // After a power cut between these two lines, the Sale screen sees that this order is already saved.
+    saveUnfinishedCart(app.database, null);
+    app.wakeSync();
+    return result;
+  },
+  readBoard: (app) => {
+    app.session.requireStaff();
+    const today = todayOf(app);
+    return {
+      open: readOpenOrders(app.database, boardLimit),
+      finished: readFinishedOrders(app.database, today, finishedLimit),
+      counts: countOrders(app.database, today),
+    };
+  },
+  readOrder: (app, { orderId }) => {
+    app.session.requireStaff();
+    const order = findOrder(app.database, orderId);
+    if (!order) throw new RuleError('orderNotFound', 'This order is not here any more');
+    return order;
+  },
+  searchOrders: (app, search) => {
+    app.session.requireStaff();
+    return searchOrders(app.database, { ...search, text: search.text.trim(), limit: pageSize });
+  },
+  changeOrder: async (app, { change, manager }) => {
+    const actor = await actorOf(app, manager);
+    return changeOrder(app.database, change, actor, app.now());
+  },
+
+  readStock: (app) => {
+    app.session.requireStaff();
+    return readStock(app.database);
+  },
+  saveStock: async (app, { item, manager }) => {
+    saveStock(app.database, item, await actorOf(app, manager), app.now());
+  },
+  moveStock: async (app, { manager, ...move }) => {
+    moveStock(app.database, move, await actorOf(app, manager), app.now());
+  },
+  deleteStock: async (app, { stockItemId, manager }) => {
+    deleteStock(app.database, stockItemId, await actorOf(app, manager), app.now());
+  },
+
+  readDashboard: (app, { period }) => {
+    requirePermission(app, 'viewReports');
+    return { ...readDashboard(app.database, period, app.now()), counts: countOrders(app.database, todayOf(app)) };
+  },
+  readSettings: (app) => {
+    // A cashier needs the receipt words too, to show the receipt of an order.
+    app.session.requireStaff();
+    return { receipt: readReceiptWords(app.database), printer: readPrinterChoices(app.database) };
+  },
+  saveReceiptWords: (app, words) => {
+    const staff = requirePermission(app, 'manageSettings');
+    inTransaction(app.database, () => {
+      saveReceiptWords(app.database, words);
+      logActivity(app.database, staff, 'receiptChanged', staff.staffId, words.name, app.now());
+    });
+  },
+  savePrinterChoices: (app, choices) => {
+    const staff = requirePermission(app, 'manageSettings');
+    inTransaction(app.database, () => {
+      savePrinterChoices(app.database, choices);
+      logActivity(app.database, staff, 'printerChanged', staff.staffId, choices.connection, app.now());
+    });
+  },
+  readActivity: (app, { after }) => {
+    requirePermission(app, 'viewReports');
+    return readActivity(app.database, after, pageSize);
+  },
+  saveStaff: (app, { manager, ...form }) => {
+    requirePermission(app, 'manageStaff');
+    return changeStaff(app, form, manager);
+  },
+};
+
+const todayOf = (app: CounterApp): string => businessDate(app.now(), readDevice(app.database).dayEndMinutes);
+
+function requirePermission(app: CounterApp, action: StaffAction): Staff {
+  const staff = app.session.requireStaff();
+  if (checkPermission(staff.role, action) !== 'allowed') {
+    throw new RuleError('staffNotAllowed', 'Only a manager can do this');
+  }
+  return staff;
+}
+
+/** Checks the manager's PIN again for every action, also when it is only a repeat after a lost answer. */
+async function actorOf(app: CounterApp, proof: ManagerProof | null): Promise<Actor> {
+  const staff = app.session.requireStaff();
+  if (!proof) return { staff, manager: null };
+  const check = await app.session.checkManager(proof.staffId, proof.pin);
+  if (check.kind !== 'right') throw new PinRefused(check.kind, check.waitSeconds);
+  return { staff, manager: check.staff };
+}
+
+function readCloudUrl(typed: string): URL {
+  const text = typed.trim();
+  const url = URL.canParse(text) ? new URL(text) : null;
+  if (!url || (url.protocol !== 'https:' && url.hostname !== '127.0.0.1')) {
+    throw new RuleError('addressInvalid', 'The cloud address must start with https://');
+  }
+  return url;
+}

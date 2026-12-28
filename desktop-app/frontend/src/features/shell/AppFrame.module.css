@@ -1,0 +1,148 @@
+.frame {
+  display: flex;
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--ink);
+}
+
+.rail {
+  position: relative;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 112px;
+  overflow: hidden auto;
+  padding: 16px 0 14px 12px;
+  color: var(--ivory);
+  scrollbar-width: none;
+}
+
+.logo {
+  position: relative;
+  flex: none;
+  width: 80px;
+  height: 80px;
+  margin: 0 0 16px 4px;
+}
+
+.module {
+  position: relative;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 74px;
+  padding-right: 10px;
+  border-radius: 28px 0 0 28px;
+  color: var(--on-dark-strong);
+  font-weight: 700;
+}
+
+.module:not(.here):hover {
+  background: var(--gold-wash);
+}
+
+.icon {
+  color: var(--gold);
+}
+
+.here,
+.here .icon {
+  color: var(--ink);
+}
+
+.here {
+  background: var(--ivory);
+}
+
+/* The hollow corners that join the chosen module to the light screen. */
+.here::before,
+.here::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  width: 28px;
+  height: 28px;
+  pointer-events: none;
+}
+
+.here::before {
+  top: -28px;
+  background: radial-gradient(circle at 0 0, transparent 27.5px, var(--ivory) 28px);
+}
+
+.here::after {
+  bottom: -28px;
+  background: radial-gradient(circle at 0 100%, transparent 27.5px, var(--ivory) 28px);
+}
+
+.badge {
+  position: absolute;
+  top: 8px;
+  right: 16px;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 6px;
+  border-radius: 12px;
+  background: var(--brand-red);
+  color: var(--white);
+  font-size: 13px;
+  line-height: 24px;
+  text-align: center;
+}
+
+.lock {
+  position: relative;
+  flex: none;
+  display: grid;
+  justify-items: center;
+  margin: auto 12px 0 0;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 17px;
+}
+
+.person {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-bottom: 6px;
+  border-radius: 50%;
+  background: var(--gold);
+  color: var(--ink);
+  font: 700 15px/18px var(--font-heading);
+}
+
+.name {
+  display: -webkit-box;
+  overflow: hidden;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.lockWord {
+  color: var(--gold);
+}
+
+@media (max-height: 800px) {
+  .rail {
+    gap: 0;
+    padding-top: 12px;
+  }
+
+  .logo {
+    width: 64px;
+    height: 64px;
+    margin: 0 0 8px 12px;
+  }
+
+  .module {
+    height: 68px;
+  }
+}

@@ -1,0 +1,72 @@
+.stage,
+.payment {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  height: 26px;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+.stage {
+  gap: 5px;
+  padding: 0 10px 0 7px;
+  border-radius: 7px;
+}
+
+.held {
+  background: var(--stage-held-fill);
+  color: var(--stage-held);
+}
+
+.kitchen {
+  background: var(--stage-kitchen-fill);
+  color: var(--stage-kitchen);
+}
+
+.ready {
+  background: var(--stage-ready-fill);
+  color: var(--stage-ready);
+}
+
+.completed {
+  background: var(--stage-completed-fill);
+  color: var(--stage-completed);
+}
+
+.cancelled {
+  background: var(--stage-cancelled-fill);
+  color: var(--stage-cancelled);
+}
+
+.payment {
+  padding: 0 10px;
+  border: 1.5px solid var(--danger);
+  border-radius: 13px;
+}
+
+.paid {
+  border-color: var(--paid);
+  background: var(--paid);
+  color: var(--white);
+}
+
+.unpaid,
+.partlyPaid {
+  background: var(--white);
+  color: var(--danger);
+}
+
+.unpaid.onDark {
+  border-color: var(--unpaid-on-dark-line);
+  background: transparent;
+  color: var(--unpaid-on-dark);
+}
+
+.refunded,
+.notCharged {
+  border-color: var(--not-charged-line);
+  color: var(--stage-cancelled);
+}

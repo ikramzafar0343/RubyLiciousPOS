@@ -1,0 +1,58 @@
+.dots {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+}
+
+.dot {
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+}
+
+.dotOn {
+  background: var(--ink);
+}
+
+.message {
+  min-height: 20px;
+  margin: 10px 0;
+  color: var(--danger);
+  font-weight: 700;
+  text-align: center;
+}
+
+.keys {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.key {
+  height: 58px;
+  border: 1px solid var(--line);
+  border-radius: 29px;
+  background: var(--white);
+  font: 600 24px/28px var(--font-heading);
+  transition: transform var(--quick) var(--ease);
+}
+
+.compact .key {
+  height: 52px;
+  border-radius: 26px;
+}
+
+.key:not(:disabled):active {
+  transform: scale(0.96);
+}
+
+.key:disabled {
+  opacity: 0.45;
+}
+
+@media (max-height: 700px) {
+  .key {
+    height: 48px;
+  }
+}

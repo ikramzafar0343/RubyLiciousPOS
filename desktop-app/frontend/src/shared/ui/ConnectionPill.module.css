@@ -1,0 +1,65 @@
+.pill {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: 22px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.pill:hover {
+  background: var(--gold-wash);
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--offline);
+}
+
+.on {
+  background: var(--online);
+}
+
+.waiting {
+  color: var(--stage-held);
+}
+
+.inDialog {
+  width: min(420px, calc(100vw - 88px));
+}
+
+.list {
+  margin: 0;
+}
+
+.fact {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line-soft);
+}
+
+.fact dd {
+  margin: 0;
+  font-weight: 700;
+  text-align: right;
+}
+
+.help {
+  margin-top: 10px;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.alert {
+  margin-top: 10px;
+  color: var(--danger);
+  font-weight: 700;
+}

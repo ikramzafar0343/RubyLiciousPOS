@@ -1,0 +1,62 @@
+/* The colours, sizes and motion of the approved design. Components use only these names. */
+:root {
+  --ink: #17110d;
+  --ivory: #fbf8f3;
+  --white: #ffffff;
+  --gold: #e2b565;
+  --gold-dark: #b9812a;
+  --brand-red: #c8481c;
+
+  --text-muted: #6b5d50;
+  --text-placeholder: #a3968a;
+  --on-dark-strong: #d9cfc2;
+  --on-dark: #b9ac9d;
+
+  --line: #e3dacd;
+  --line-strong: #d8cec1;
+  --line-soft: #efe8dd;
+  --column: #f1eadf;
+  --bar: #e9e0d3;
+  --scrollbar: #cfc3b4;
+
+  --dark-line: #3a2f27;
+  --dark-line-strong: #4a3e34;
+  --dark-field: #2a211a;
+  --dark-disabled: #2e251e;
+  --dark-disabled-text: #a99c8d;
+  --toast-ring: #6a5333;
+
+  --danger: #a32612;
+  --paid: #1f6b3f;
+  --online: #1f7a45;
+  --offline: #d98a1f;
+  --hold-line: #d9941e;
+  --hold-text: #f6cf87;
+  --kitchen-text: #ffc1ab;
+  --unpaid-on-dark: #ffb7a6;
+  --unpaid-on-dark-line: #c9614b;
+
+  --stage-held: #7a4b00;
+  --stage-held-fill: #fbe7be;
+  --stage-kitchen: #9a2f0c;
+  --stage-kitchen-fill: #fbddd0;
+  --stage-ready: #174e85;
+  --stage-ready-fill: #d6e6f6;
+  --stage-completed: #1b5e36;
+  --stage-completed-fill: #d5ebdc;
+  --stage-completed-line: #2c7d4b;
+  --stage-cancelled: #5c5148;
+  --stage-cancelled-fill: #e8e1d8;
+  --not-charged-line: #b5a99c;
+
+  --scrim: rgb(23 17 13 / 55%);
+  --shade: rgb(70 44 20 / 40%);
+  --gold-wash: rgb(226 181 101 / 14%);
+
+  --font-heading: var(--font-urbanist), 'Segoe UI', sans-serif;
+  --font-text: var(--font-jakarta), 'Segoe UI', sans-serif;
+
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --quick: 160ms;
+  --calm: 200ms;
+}

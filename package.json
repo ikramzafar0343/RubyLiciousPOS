@@ -1,0 +1,41 @@
+{
+  "name": "ruby-licious-pos",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=22.18.0 <25"
+  },
+  "scripts": {
+    "format": "prettier --write .",
+    "check:format": "prettier --check .",
+    "lint": "eslint . --max-warnings 0",
+    "check:files": "node scripts/checkFileLength.ts",
+    "check:boundaries": "node scripts/checkBoundaries.ts",
+    "check:secrets": "node scripts/checkSecrets.ts",
+    "typecheck": "tsc --noEmit -p tsconfig.json && pnpm --filter @ruby/desktop-frontend typecheck",
+    "test": "vitest run --project device --project cloud",
+    "test:device": "vitest run --project device",
+    "test:cloud": "vitest run --project cloud",
+    "test:electron": "pnpm --filter @ruby/desktop-backend test:electron",
+    "build:app": "pnpm --filter @ruby/desktop-frontend build && pnpm --filter @ruby/desktop-backend build",
+    "start:app": "pnpm --filter @ruby/desktop-backend start",
+    "test:screens": "vitest run --project screens",
+    "check": "pnpm check:format && pnpm lint && pnpm typecheck && pnpm check:files && pnpm check:boundaries && pnpm check:secrets && pnpm test",
+    "cloud:migrate": "node cloud/database/migrate.ts",
+    "cloud:setup": "node cloud/database/setUp.ts",
+    "cloud:start": "node cloud/backend/src/app/startServer.ts"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@types/node": "22.20.8",
+    "eslint": "10.17.0",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "jiti": "2.7.0",
+    "prettier": "3.10.3",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.77.0",
+    "vitest": "5.1.2"
+  }
+}

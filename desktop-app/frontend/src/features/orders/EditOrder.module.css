@@ -1,0 +1,89 @@
+.fields {
+  display: grid;
+  gap: 22px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.fields:disabled {
+  opacity: 0.5;
+}
+
+.heading {
+  margin-bottom: 8px;
+  font-weight: 700;
+}
+
+.stage {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 44px;
+  padding: 0 14px 0 10px;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 22px;
+  font-weight: 700;
+}
+
+.stage:disabled {
+  opacity: 0.45;
+}
+
+.held {
+  border-color: var(--stage-held);
+  background: var(--stage-held-fill);
+  color: var(--stage-held);
+}
+
+.kitchen {
+  border-color: var(--stage-kitchen);
+  background: var(--stage-kitchen-fill);
+  color: var(--stage-kitchen);
+}
+
+.ready {
+  border-color: var(--stage-ready);
+  background: var(--stage-ready-fill);
+  color: var(--stage-ready);
+}
+
+.completed {
+  border-color: var(--stage-completed);
+  background: var(--stage-completed-fill);
+  color: var(--stage-completed);
+}
+
+.cancelled {
+  border-color: var(--stage-cancelled);
+  background: var(--stage-cancelled-fill);
+  color: var(--stage-cancelled);
+}
+
+.help {
+  color: var(--text-muted);
+}
+
+.sum {
+  display: flex;
+  align-items: flex-end;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.note {
+  flex: 1 1 0;
+  color: var(--danger);
+  font-weight: 700;
+}
+
+.total {
+  font: 600 32px/36px var(--font-heading);
+  white-space: nowrap;
+}
+
+.buttons {
+  display: flex;
+  gap: 10px;
+}

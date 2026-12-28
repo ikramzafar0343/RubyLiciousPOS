@@ -1,0 +1,75 @@
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+  padding: 10px 14px;
+  border-top: 1px solid var(--line);
+}
+
+.row:hover {
+  background: var(--white);
+}
+
+.words {
+  flex: 1 1 200px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.name {
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 22px;
+}
+
+.category {
+  margin-top: 2px;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.need {
+  color: var(--danger);
+  font-weight: 700;
+}
+
+.prices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.priceLabel {
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.price {
+  display: block;
+  width: 84px;
+  height: 44px;
+  margin-top: 2px;
+  padding: 0 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 14px;
+  background: var(--white);
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.missing {
+  border-color: var(--danger);
+}
+
+.sale {
+  flex: none;
+  width: 132px;
+}
+
+.tools {
+  flex: none;
+  display: flex;
+}

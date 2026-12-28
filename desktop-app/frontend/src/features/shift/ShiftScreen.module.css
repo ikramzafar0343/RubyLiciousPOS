@@ -1,0 +1,47 @@
+.drawer {
+  position: relative;
+  flex: 1.2 1 420px;
+  overflow: hidden;
+  padding: 32px 36px;
+  border-radius: 36px;
+  background: var(--ink);
+  color: var(--ivory);
+}
+
+.drawer > * {
+  position: relative;
+}
+
+.drawer > svg {
+  position: absolute;
+}
+
+.label {
+  color: var(--on-dark-strong);
+  font-size: 16px;
+}
+
+.sum {
+  margin-bottom: 22px;
+  color: var(--gold);
+  font: 600 76px/84px var(--font-heading);
+  letter-spacing: -0.03em;
+}
+
+.part {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 0;
+  border-top: 1px solid var(--dark-line);
+  font-size: 16px;
+}
+
+.part dt {
+  color: var(--on-dark-strong);
+}
+
+.part dd {
+  margin: 0;
+  font-weight: 700;
+}

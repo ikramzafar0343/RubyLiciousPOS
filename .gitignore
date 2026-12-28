@@ -1,0 +1,12 @@
+node_modules/
+out/
+dist/
+.next/
+*.db
+*.db-wal
+*.db-shm
+.env
+.env.*
+!.env.example
+*.log
+coverage/

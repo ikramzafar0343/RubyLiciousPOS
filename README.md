@@ -1,0 +1,52 @@
+# Ruby Licious POS
+
+An offline-first restaurant POS: a Windows counter app, a phone app and a cloud server.
+
+**This is an early build and not ready for the shop.** The counter app opens and sells, but it does not print, has no Windows installer, and sends only new orders to the cloud. See `docs/progress.md`.
+
+| Folder | What it holds |
+|---|---|
+| `desktop-app/` | Windows counter POS: `frontend`, `backend`, `database` |
+| `mobile-app/` | Phone app. Not started |
+| `cloud/` | Online server (`backend`) and main database (`database`) |
+| `tests/` | Tests that use the counter, the server and the database together |
+| `shared/` | Rules and data formats used by all apps |
+| `scripts/` | Automatic checks |
+| `docs/` | Project rules, versions and progress |
+
+A folder appears when its first real file is written.
+
+## Run the checks
+
+You need Node.js 22.18 or later (below 25) and pnpm 10. The tests start their own PostgreSQL.
+
+```
+pnpm install
+pnpm check
+pnpm test:electron
+```
+
+`pnpm test:device` and `pnpm test:cloud` run one half of the tests. Read `CLAUDE.md` before changing anything.
+
+`pnpm build:app`, then `pnpm test:screens` opens the real app and uses every screen. On Linux without a display, put `xvfb-run` in front.
+
+## Open the counter app
+
+```
+pnpm install
+pnpm build:app
+pnpm start:app
+```
+
+The app first asks for the address of the cloud server and a setup code, so start the cloud server first. After that it also works without internet.
+
+## Start the cloud server
+
+Not for real sales yet: see "Not built yet" in `docs/progress.md`.
+
+1. Create a PostgreSQL 18 database and run `cloud/database/setup/createRoles.sql` as its administrator.
+2. Set the values listed in `cloud/backend/.env.example` on the server. Never put them in a file in git.
+3. Run `pnpm cloud:migrate`, then `pnpm cloud:start`.
+4. Add the restaurant and the time its business day ends: `pnpm cloud:setup restaurant "Name" 04:00`. It shows a code for the first counter. The code works once and for 10 minutes.
+5. For another code, run `pnpm cloud:setup counter <restaurant ID> "Counter 1"`.
+6. To block a lost or stolen device from the server, run `pnpm cloud:setup block <restaurant ID> D2`. This cannot be undone.

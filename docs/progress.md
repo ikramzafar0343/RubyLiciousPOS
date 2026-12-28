@@ -1,0 +1,132 @@
+# Progress
+
+Updated 28 December 2026.
+
+## Works and is tested
+
+- Money in whole paisa, order totals, order stages, payment status, cashier and manager permissions, business day, order numbers and offline IDs.
+- PC database with safe saving settings, versioned migrations and records that cannot be erased.
+- Saving a new order with items, payment, activity, waiting print jobs and a waiting sync entry, all together or not at all.
+- Cloud database (PostgreSQL 18): versioned migrations, each restaurant sees only its own rows, and the API's login cannot change or erase a sale.
+- Cloud API that receives new orders once and gives other devices the new orders.
+- Sync for new orders on the counter side: sends, tries again, reads other counters' orders, and carries on after a restart.
+- Setting up a counter with a code that works once and for 10 minutes. The counter gets its own number series (D1, D2 and so on).
+- Staff list, PINs and roles. Changes are made online with a manager's PIN, and every counter downloads them.
+- PIN login on the counter, also offline. Blocking a lost device.
+- The counter app as a window (Electron) with all screens of the approved design: login, start shift, Sale, Orders, Products, Stock, Dashboard, Shift and Settings. First setup and the first manager have screens too. The design has no picture of those two, so they use the same style.
+- Editing, cancelling and deleting orders, refunds, manager approval with a PIN, shifts with cash in and out, menu with photos, stock, dashboard, receipt words and the activity record.
+
+## Screen test results
+
+The tests in `tests/screens` open the real, built app, type and tap like a person, and use the real API and PostgreSQL. They ran on Linux.
+
+| Test | Result |
+|---|---|
+| Setup code, first manager, login, start shift | Works |
+| Sale: sizes, search, cash and change, pay later, hold, delivery address | Works |
+| A cash sale with only the keyboard | Works |
+| Typing a dish and pressing Enter faster than the screen can draw | Adds the dish that was typed |
+| Orders: ready, hand over, edit, undo, take cash, refund of a difference, cancel, delete, search | Works |
+| Products: price change, new product with photo, sold out, delete, undo | Works |
+| Stock: add, count, undo, running low, out of stock | Works |
+| Dashboard shows only real orders, and is empty at first | Works |
+| Settings: add a cashier, receipt words, activity | Works |
+| Cashier sees only Sale, Orders, Stock and Shift, and needs a manager to take cash out | Works, also when the app is asked directly |
+| Close a shift with a difference | Works |
+| Selling with the server off, then on again | Every order arrives once |
+| App closed with an unfinished order | The order is still there |
+| 30 lines on 1366 x 768, every screen without sideways scrolling | Works |
+| Opening the app | 0.5 seconds on the test machine |
+| Tap on a dish until it shows | 17 ms at most |
+| 73,000 orders (100 a day for two years) | Board 16 ms, dashboard 4 ms, saving 1 ms. Slowest: searching for something that is not there or only unpaid orders, 0.17 seconds |
+| Automatic check of colours, labels and roles (axe, WCAG 2.2 AA) | No problem found on 13 views |
+| JavaScript for the first screen | 159 KB with gzip, 136 KB with Brotli. The limit is 150 KB |
+
+## Sync test results
+
+Real counter code and SQLite files, the real API and a real PostgreSQL 18.7, all on one Linux test machine.
+
+| Test | Result |
+|---|---|
+| 500 orders over 7 days offline, then online | 500 in the cloud. Orders, items, payments and money match for every day |
+| Selling while the 500 are being sent | Every order saved in under 100 ms, all arrived |
+| Two counters offline, then online | Both counters and the cloud hold all orders |
+| Connection cut at every step of a request | Nothing lost or repeated |
+| 500 orders with at least 50 random cuts | 500 in the cloud |
+| API stopped by force and database connections dropped while sending 500 | 500 in the cloud |
+| Counter app stopped by force while sending 500 | 500 in the cloud |
+| One order sent 100 times at once to 4 copies of the API | One order |
+| Same ID sent again with a different amount | Refused. The first order is kept |
+| Counter app stopped by force while downloading 500 | All 500 arrive |
+| Cloud put back from an older copy | Counters send the missing orders again, notice the change by themselves and read everything again |
+| Database connections that go silent without closing | Given up after 1.5 seconds. Work continues on new ones |
+| Counter PC put back from an older copy | Refused with a clear code. See "Not built yet" |
+| A bad order in the middle | Goes to Needs review. The others continue |
+
+A second reviewer checked the sync and database code, found 9 problems, and checked the fixes again. Sending 50 orders took about 0.05 seconds on the test machine.
+
+## Device setup and login test results
+
+| Test | Result |
+|---|---|
+| Empty PC to a synced sale: setup, first manager, cashier, PIN, order | Works. The order reaches the cloud with the right cashier |
+| Connection cut at 10 places in the setup, then the PC restarted | One device each time, never two |
+| Wrong, old or used code | Refused, always with the same answer |
+| One code sent by 10 PCs at once | One device |
+| Guessing codes | Stopped after a few tries |
+| One staff change sent many times at once | Saved once |
+| Two managers change staff at the same time | The second is asked to look again, so one PIN cannot be given twice |
+| Five wrong PINs | Locked for 30 seconds, then 1, 5 and 15 minutes. Restarting the app or changing the clock does not end it |
+| Many PIN guesses sent together | All counted, on the counter and in the cloud |
+| Five quiet minutes | The screen locks |
+| A stolen device guesses a manager's PIN | Only that device is locked. The owner can still block it from another device or from the server |
+| Setup code made by a device that was then blocked, or by a manager who was then removed | Refused |
+| Cloud put back from an older copy | Every counter gets the cloud's staff list again |
+| Trying new PINs to find out which are in use | Only a signed-in manager can try, and the screen locks after 5 |
+| Removed staff, or a blocked device | Refused. A blocked device can never be used again |
+| Looking for PINs, codes and device logins in the databases | Not found in readable form |
+
+The second reviewer checked this part twice. The first check found 8 problems and the second found 3 small ones. All 11 are fixed and tested, but the last 3 fixes have no further review.
+
+## Not built yet
+
+- Sync for order changes, cancelled orders, refunds, shifts, menu and stock. They are saved on this PC only. The app shows how many changes are kept only here.
+- Taking stock off when a dish is sold. It needs a recipe for each dish.
+- The encryption of the device login (Electron `safeStorage`) is built but has not run on Windows. The tests use a plain store on Linux.
+- The owner's cloud account (SEC-05). It waits for the hosting choice. Until then the restaurant is added with a command on the server.
+- Sending the counter's own login records (signed in, wrong PIN, locked) to the cloud. They are saved on the PC.
+- Replacing the login of a device without setting it up again (part of SEC-03). Today a device can be blocked and set up again with a new code.
+- PINs for the phone app. It needs a second kind of PIN hash, so staff must enter their PINs again when it is added.
+- Sync for anything except new orders, and the full download for a new device.
+- A new device identity after a PC is put back from an older copy (SYN-21). Until then its new sales stay on the PC and are not sent.
+- The manager's Needs review screen. The app shows the number of such orders, the sync status and a wrong clock.
+- The nightly check that compares PC and cloud totals (SYN-15), its alerts, and the 30-day clean-up of sent entries.
+- Printing. Print jobs are saved and the receipt and kitchen ticket can be seen on the screen, but nothing prints them.
+- Phone app, Windows installer, signing and automatic updates.
+- Hosting. The API has run only on a test machine.
+- Database backups for the PC and the cloud. The PC database has several migrations, so PC backup must exist before the first release.
+- Discounts (SEC-15). The limit above which a manager must approve is not decided.
+- Tax calculation. It waits for the owner's answers in `docs/rules/13-tax.md`.
+
+## Not proven yet
+
+- Nothing has run on Windows or on the shop's devices. The app and its database ran inside Electron on Linux only.
+- Killing the app was tested. Cutting the PC's power was not.
+- Real shop internet, a hosted database, and a slow counter PC.
+
+## Decisions to confirm
+
+- Managers use 6-digit PINs and cashiers use 4 digits. The rules recommend this.
+- Staff can be added or changed only when the counter is online.
+- An order with a total of zero is refused, because a paid order must have a payment. Free staff meals would need their own rule.
+- One order can have at most 100 different lines, so that every order fits in one sync request.
+- An order with a detail that the cloud would refuse, such as a name that is too long, is refused on the PC before it is saved. The screen limits what can be typed.
+- Additions to the design: a sign on every screen that opens the internet, sync and printer facts, a reason when an order is cancelled, deleted or refunded, a question before a shift is closed, a second typing of a new PIN, and a Save button for the receipt words.
+- A product or a stock item is deleted without a question, and Undo puts it back.
+- A cashier can count stock and take cash out only with a manager's PIN.
+
+## Next
+
+1. PC database backup and restore, with a new device identity after a restore.
+2. Sync for order changes, cancelled orders, refunds, shifts, menu and stock.
+3. Printing on the 80 mm printer, then the Windows installer.

@@ -1,0 +1,96 @@
+import type { Paisa, DrawerMoney } from '@ruby/business-rules';
+import type {
+  ActivityRow,
+  CashMovement,
+  MenuItem,
+  OpenShift,
+  OrderView,
+  PrinterChoices,
+  ReceiptWords,
+  Staff,
+  StageCount,
+  StockItem,
+} from '@ruby/desktop-database';
+import type { Dashboard } from '../features/reports/dashboard.ts';
+import type { SetupResult } from '../features/setup/setUpCounter.ts';
+import type { StaffChangeResult } from '../features/staff/staffChanges.ts';
+import type { SignInResult } from '../features/staff/staffSession.ts';
+
+/** Which screen the counter must show first. */
+export type CounterPhase = 'setup' | 'firstSync' | 'firstManager' | 'locked' | 'startShift' | 'ready';
+
+export interface CounterStatus {
+  readonly phase: CounterPhase;
+  readonly restaurantName: string | null;
+  /** The number series of this PC, such as D1. */
+  readonly counterName: string | null;
+  /** The present business date. */
+  readonly today: string | null;
+  readonly staff: Staff | null;
+  /** Everyone who can sign in here. */
+  readonly people: readonly Staff[];
+  readonly shift: OpenShift | null;
+  readonly openOrders: number;
+  readonly sync: {
+    readonly connection: 'connecting' | 'online' | 'offline';
+    /** Why the last sync did not finish, or null. */
+    readonly problem: string | null;
+    /** New orders the cloud has not confirmed yet. */
+    readonly waiting: number;
+    readonly needsReview: number;
+    /** Later changes to orders. They stay on this PC until the cloud can receive them. */
+    readonly onlyHere: number;
+    readonly lastSuccessAt: string | null;
+    readonly clockDifferenceSeconds: number | null;
+  };
+  readonly waitingToPrint: number;
+}
+
+export interface OrderBoard {
+  readonly open: readonly OrderView[];
+  /** The newest finished and cancelled orders of today. */
+  readonly finished: readonly OrderView[];
+  readonly counts: readonly StageCount[];
+}
+
+export interface ShiftView {
+  readonly shift: OpenShift;
+  readonly money: DrawerMoney;
+  readonly movements: readonly CashMovement[];
+}
+
+/** What each action gives back when it works. */
+export interface ActionResults {
+  readonly readStatus: CounterStatus;
+  readonly touch: undefined;
+  readonly setUp: SetupResult;
+  readonly addFirstManager: StaffChangeResult;
+  readonly signIn: SignInResult;
+  readonly signOut: undefined;
+  readonly startShift: undefined;
+  readonly readShift: ShiftView;
+  readonly moveCash: undefined;
+  readonly closeShift: { readonly differencePaisa: Paisa };
+  readonly readMenu: readonly MenuItem[];
+  readonly saveProduct: undefined;
+  readonly deleteProduct: undefined;
+  readonly savePicture: { readonly pictureId: string };
+  readonly readCart: unknown;
+  readonly isOrderSaved: boolean;
+  readonly saveCart: undefined;
+  readonly saveOrder: { readonly orderNumber: string; readonly totalPaisa: Paisa; readonly alreadySaved: boolean };
+  readonly readBoard: OrderBoard;
+  readonly readOrder: OrderView;
+  readonly searchOrders: readonly OrderView[];
+  readonly changeOrder: { readonly orderNumber: string; readonly alreadySaved: boolean };
+  readonly readStock: readonly StockItem[];
+  readonly saveStock: undefined;
+  readonly moveStock: undefined;
+  readonly deleteStock: undefined;
+  readonly readDashboard: Dashboard & { readonly counts: readonly StageCount[] };
+  readonly readSettings: { readonly receipt: ReceiptWords; readonly printer: PrinterChoices };
+  readonly saveReceiptWords: undefined;
+  readonly savePrinterChoices: undefined;
+  readonly readActivity: readonly ActivityRow[];
+  readonly saveStaff: StaffChangeResult;
+}

@@ -1,0 +1,139 @@
+.button,
+.round,
+.chip {
+  flex: none;
+  transition:
+    transform var(--quick) var(--ease),
+    opacity var(--quick);
+}
+
+.button:not(:disabled):active,
+.round:not(:disabled):active,
+.chip:active {
+  transform: scale(0.96);
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid transparent;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.small {
+  height: 44px;
+  padding: 0 18px;
+  border-radius: 22px;
+}
+
+.medium {
+  height: 48px;
+  padding: 0 22px;
+  border-radius: 24px;
+}
+
+.large {
+  height: 56px;
+  padding: 0 20px;
+  border-radius: 28px;
+  font-size: 16px;
+}
+
+.wide {
+  flex: 1 1 0;
+  width: 100%;
+  min-width: 0;
+}
+
+.ink {
+  background: var(--ink);
+  color: var(--gold);
+}
+
+.ink:disabled,
+.outline:disabled,
+.dangerOutline:disabled,
+.danger:disabled,
+.plain:disabled {
+  opacity: 0.38;
+}
+
+.gold {
+  background: var(--gold);
+  color: var(--ink);
+}
+
+.gold:disabled {
+  background: var(--dark-disabled);
+  color: var(--dark-disabled-text);
+}
+
+.outline {
+  border-color: var(--line-strong);
+}
+
+.danger {
+  background: var(--danger);
+  color: var(--white);
+}
+
+.dangerOutline {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.round {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+}
+
+.roundDanger {
+  color: var(--danger);
+}
+
+.chip {
+  height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: 22px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.chipFilled {
+  background: var(--white);
+}
+
+.chipOn {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--ivory);
+}
+
+@media (hover: hover) {
+  .round:hover {
+    background: var(--gold-wash);
+  }
+
+  .outline:not(:disabled):hover,
+  .dangerOutline:not(:disabled):hover,
+  .chip:not(.chipOn):hover {
+    background: var(--gold-wash);
+  }
+
+  .ink:not(:disabled):hover,
+  .gold:not(:disabled):hover,
+  .danger:not(:disabled):hover {
+    transform: translateY(-1px);
+  }
+
+  .plain:hover {
+    opacity: 0.78;
+  }
+}

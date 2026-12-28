@@ -1,0 +1,99 @@
+.panel {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  width: 392px;
+  min-height: 0;
+  background: var(--ink);
+  color: var(--ivory);
+}
+
+.header {
+  flex: none;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 20px 24px 16px;
+}
+
+.titles {
+  flex: 1 1 0;
+}
+
+.number {
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 34px;
+}
+
+.badges {
+  display: flex;
+  gap: 8px;
+  min-height: 26px;
+  margin-top: 6px;
+}
+
+.clear {
+  height: 44px;
+  padding-left: 12px;
+  color: var(--on-dark-strong);
+  font-weight: 600;
+}
+
+.notice {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 24px 14px;
+  padding: 4px 6px 4px 14px;
+  border-radius: 12px;
+  background: var(--ivory);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.noticeText {
+  flex: 1 1 0;
+}
+
+.seeOrders {
+  height: 44px;
+  padding: 0 10px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.empty {
+  position: relative;
+  flex: 1 1 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  text-align: center;
+}
+
+.logo {
+  position: relative;
+  width: 168px;
+  height: 168px;
+}
+
+.promise {
+  position: relative;
+  margin: 20px 0 4px;
+  color: var(--gold);
+  font: 600 26px/32px var(--font-heading);
+}
+
+.hint {
+  position: relative;
+  color: var(--on-dark);
+}
+
+@media (max-width: 1400px) {
+  .panel {
+    width: 368px;
+  }
+}

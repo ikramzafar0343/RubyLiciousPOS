@@ -1,0 +1,125 @@
+.none {
+  color: var(--text-muted);
+}
+
+.list {
+  margin-bottom: 14px;
+  list-style: none;
+}
+
+.dish {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 4px 0;
+}
+
+.dishName {
+  flex: 0 1 180px;
+  min-width: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.bar {
+  flex: 1 1 0;
+  height: 14px;
+  border-radius: 7px;
+  background: var(--column);
+}
+
+.fill {
+  display: block;
+  height: 14px;
+  border-radius: 7px;
+  background: var(--gold);
+}
+
+.quantity {
+  min-width: 26px;
+  font: 700 20px/24px var(--font-heading);
+  text-align: right;
+}
+
+.due {
+  margin: -10px 0 16px;
+  color: var(--danger);
+  font-weight: 700;
+}
+
+.allPaid {
+  color: var(--paid);
+}
+
+.flow {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 16px;
+  list-style: none;
+}
+
+.stage {
+  display: grid;
+  flex: 1 1 62px;
+  align-content: start;
+  justify-items: center;
+  min-width: max-content;
+  padding: 14px 6px 12px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 16px;
+  text-align: center;
+}
+
+.count {
+  font: 700 34px/40px var(--font-heading);
+}
+
+.held {
+  background: var(--stage-held-fill);
+  color: var(--stage-held);
+}
+
+.kitchen {
+  background: var(--stage-kitchen-fill);
+  color: var(--stage-kitchen);
+}
+
+.ready {
+  background: var(--stage-ready-fill);
+  color: var(--stage-ready);
+}
+
+.completed {
+  background: var(--stage-completed-fill);
+  color: var(--stage-completed);
+}
+
+.link {
+  display: grid;
+  place-items: center;
+  height: 48px;
+  margin-top: auto;
+  border: 1px solid var(--line-strong);
+  border-radius: 24px;
+  font-weight: 700;
+}
+
+.buy {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 0;
+}
+
+.buyName {
+  flex: 1 1 0;
+  min-width: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.left {
+  color: var(--text-muted);
+}

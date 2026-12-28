@@ -1,0 +1,59 @@
+.form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.amount {
+  width: 120px;
+}
+
+.reason {
+  width: 220px;
+}
+
+.problem {
+  margin-bottom: 8px;
+  color: var(--danger);
+  font-weight: 700;
+}
+
+.moves {
+  list-style: none;
+}
+
+.move,
+.none {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 0;
+  border-top: 1px solid var(--line-soft);
+  font-size: 15px;
+}
+
+.none,
+.who {
+  color: var(--text-muted);
+}
+
+.why {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.in,
+.out {
+  min-width: 110px;
+  text-align: right;
+}
+
+.in {
+  color: var(--paid);
+}
+
+.out {
+  color: var(--danger);
+}

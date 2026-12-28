@@ -1,0 +1,8 @@
+.find {
+  flex: 0 1 220px;
+  min-width: 120px;
+}
+
+.rows {
+  list-style: none;
+}
