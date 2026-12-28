@@ -51,6 +51,8 @@ test('selling goes on while 500 old orders are being sent, and new orders follow
 
 test('two counters sell offline, then both hold every order from both', async () => {
   const second = await shop.addCounter('M1');
+  // Papers are only made for a chosen printer.
+  second.database.exec("UPDATE counter_settings SET printer_name = 'Test printer'");
   counter.sell(120, week);
   second.sell(90, week);
 

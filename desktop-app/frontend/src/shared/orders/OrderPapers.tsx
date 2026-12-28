@@ -22,15 +22,21 @@ interface ReceiptPaperProps {
 }
 
 export function ReceiptPaper({ words, order }: ReceiptPaperProps): ReactElement {
+  const warning = order && warningOf(order);
   return (
     <section aria-label="Receipt" className={styles['paper']}>
       <img src="/logo.webp" alt="" className={styles['logo']} />
       <p className={styles['name']}>{words.name}</p>
       <p className={styles['about']}>
-        {words.tagline}
-        <br />
-        {words.phone}
+        {[words.tagline, words.address, words.phone]
+          .filter((text) => text !== '')
+          .map((text) => (
+            <span key={text} className={styles['aboutLine']}>
+              {text}
+            </span>
+          ))}
       </p>
+      {warning !== null && <p className={styles['banner']}>{warning}</p>}
       {order ? (
         <ReceiptOrder order={order} />
       ) : (
@@ -43,6 +49,12 @@ export function ReceiptPaper({ words, order }: ReceiptPaperProps): ReactElement 
       </p>
     </section>
   );
+}
+
+/** A paper for an order that is not paid must not look like a receipt (PRN-24). */
+function warningOf(order: OrderView): string | null {
+  if (order.stage === 'cancelled') return 'CANCELLED: NOT A RECEIPT';
+  return order.keptPaisa < order.totalPaisa ? 'UNPAID: NOT A RECEIPT' : null;
 }
 
 function ReceiptOrder({ order }: { readonly order: OrderView }): ReactElement {
@@ -77,6 +89,7 @@ function ReceiptOrder({ order }: { readonly order: OrderView }): ReactElement {
 export function KitchenPaper({ order }: { readonly order: OrderView }): ReactElement {
   return (
     <section aria-label="Kitchen ticket" className={styles['paper']}>
+      <p className={styles['banner']}>KITCHEN: NOT A RECEIPT</p>
       <p className={styles['kitchenNumber']}>{order.orderNumber}</p>
       <p className={styles['kitchenType']}>
         {typeAndPlace(order)}

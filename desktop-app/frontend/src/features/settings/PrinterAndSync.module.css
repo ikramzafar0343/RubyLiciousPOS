@@ -44,3 +44,24 @@
   justify-items: start;
   max-width: 420px;
 }
+
+.good {
+  color: var(--paid);
+}
+
+.choices {
+  display: grid;
+  gap: 20px;
+}
+
+.address {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.hint {
+  margin-top: 10px;
+  color: var(--text-muted);
+}

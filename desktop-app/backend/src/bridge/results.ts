@@ -5,6 +5,7 @@ import type {
   MenuItem,
   OpenShift,
   OrderView,
+  PaperView,
   PrinterChoices,
   ReceiptWords,
   Staff,
@@ -14,6 +15,7 @@ import type {
 import type { BackupFile } from '../features/backup/backupFiles.ts';
 import type { BackupStatus } from '../features/backup/backups.ts';
 import type { BackupPreview } from '../features/backup/restoreBackup.ts';
+import type { PrinterStatus } from '../features/printing/printDesk.ts';
 import type { ReviewList } from '../features/review/review.ts';
 import type { SyncResult } from '../sync/syncOnce.ts';
 import type { Dashboard } from '../features/reports/dashboard.ts';
@@ -48,7 +50,7 @@ export interface CounterStatus {
     readonly lastSuccessAt: string | null;
     readonly clockDifferenceSeconds: number | null;
   };
-  readonly waitingToPrint: number;
+  readonly printer: PrinterStatus;
   readonly backup: BackupStatus | null;
 }
 
@@ -105,6 +107,14 @@ export interface ActionResults {
   readonly readSettings: { readonly receipt: ReceiptWords; readonly printer: PrinterChoices };
   readonly saveReceiptWords: undefined;
   readonly savePrinterChoices: undefined;
+  /** The names of the printers that are installed in Windows. */
+  readonly listPrinters: readonly string[];
+  readonly printTestPage: undefined;
+  readonly printPaper: undefined;
+  readonly readPapers: readonly PaperView[];
+  readonly readPapersToCheck: readonly PaperView[];
+  readonly settlePaper: undefined;
+  readonly openDrawer: undefined;
   readonly readActivity: readonly ActivityRow[];
   readonly saveStaff: StaffChangeResult;
 }

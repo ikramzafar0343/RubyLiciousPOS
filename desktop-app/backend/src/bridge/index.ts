@@ -37,6 +37,7 @@ export type {
   OrderedItem,
   OrderPlace,
   OrderView,
+  PaperView,
   PrinterChoices,
   PrinterConnection,
   ReceiptWords,
@@ -44,6 +45,7 @@ export type {
   StageCount,
   StockItem,
 } from '@ruby/desktop-database';
+export type { PrinterStatus } from '../features/printing/printDesk.ts';
 export type { ReviewItem, ReviewList } from '../features/review/review.ts';
 export type { BackupPreview } from '../features/backup/restoreBackup.ts';
 export type { BackupStatus } from '../features/backup/backups.ts';

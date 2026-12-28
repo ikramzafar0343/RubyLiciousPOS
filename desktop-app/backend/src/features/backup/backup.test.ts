@@ -25,6 +25,7 @@ beforeEach(async () => {
     `INSERT INTO device (only_row, device_id, number_series, day_end_minutes, restaurant_name, encrypted_login)
      VALUES (1, '01900000-0000-7000-8000-0000000000d1', 'D1', 240, 'Test restaurant', x'01')`,
   );
+  database.exec("UPDATE counter_settings SET printer_name = 'Test printer'");
   const pin = await hashPin('583021');
   const add = database.prepare(
     'INSERT INTO staff (staff_id, name, role, is_active, pin_salt, pin_hash) VALUES (?, ?, ?, 1, ?, ?)',
@@ -173,13 +174,13 @@ test('a file that is not a backup is refused with plain words', () => {
 
 test('an update of the tables makes a backup first, and a failed update puts it back', async () => {
   sell(2);
-  database.exec('DELETE FROM schema_migrations WHERE number = 9');
+  database.exec('DELETE FROM schema_migrations WHERE number = 10');
   database.close();
-  // Running migration 9 a second time fails, because its columns are already there.
+  // Running migration 10 a second time fails, because its columns are already there.
   await assert.rejects(openSafely(folder, new Date()), /duplicate column/);
   const [made] = readBackupNames(readdirSync(join(folder, 'backups')));
   assert.ok(made?.name.endsWith('-update.db'));
   assert.equal(countIn(join(folder, 'pos.db')), 2);
   database = new SqliteDriver(join(folder, 'pos.db'));
-  assert.equal(database.prepare('SELECT max(number) FROM schema_migrations').pluck().get(), 8);
+  assert.equal(database.prepare('SELECT max(number) FROM schema_migrations').pluck().get(), 9);
 });

@@ -15,7 +15,6 @@ import {
   readStock,
   readUnfinishedCart,
   saveCloudAddress,
-  savePrinterChoices,
   saveReceiptWords,
   saveUnfinishedCart,
   inTransaction,
@@ -30,13 +29,14 @@ import { saveNewOrder } from '../features/orders/saveNewOrder.ts';
 import { readDashboard } from '../features/reports/dashboard.ts';
 import { readReview, settleReview } from '../features/review/review.ts';
 import { setUpCounter } from '../features/setup/setUpCounter.ts';
-import { endShift, moveCash, requireShift, startShift } from '../features/shifts/shifts.ts';
+import { endShift, moveCash, openDrawer, requireShift, startShift } from '../features/shifts/shifts.ts';
 import { logActivity, type Actor } from '../features/staff/approval.ts';
 import { deleteStock, moveStock, saveStock } from '../features/stock/stock.ts';
 import { backupActions } from './backupActions.ts';
 import type { CounterApp } from './counterApp.ts';
 import { requirePermission, type Handler } from './handler.ts';
 import { PinRefused } from './pinRefused.ts';
+import { printerActions } from './printerActions.ts';
 import { changeStaff } from './staffActions.ts';
 
 type Handlers = { readonly [Name in ActionName]: Handler<Name> };
@@ -87,10 +87,16 @@ export const handlers: Handlers = {
   moveCash: async (app, { manager, ...movement }) => {
     moveCash(app.database, movement, await actorOf(app, manager), app.now());
     app.wakeSync();
+    app.wakePrinter();
+  },
+  openDrawer: async (app, { reason, manager }) => {
+    openDrawer(app.database, reason, await actorOf(app, manager), app.now());
+    app.wakePrinter();
   },
   closeShift: (app, input) => {
     const answer = endShift(app.database, input, app.session.requireStaff(), app.now());
     app.wakeSync();
+    app.wakePrinter();
     void app.backups?.make('shift');
     return answer;
   },
@@ -130,6 +136,7 @@ export const handlers: Handlers = {
     // After a power cut between these two lines, the Sale screen sees that this order is already saved.
     saveUnfinishedCart(app.database, null);
     app.wakeSync();
+    app.wakePrinter();
     return result;
   },
   readBoard: (app) => {
@@ -155,6 +162,7 @@ export const handlers: Handlers = {
     const actor = await actorOf(app, manager);
     const result = changeOrder(app.database, change, actor, app.now(), app.isOnline());
     app.wakeSync();
+    app.wakePrinter();
     return result;
   },
   readReview: (app) => {
@@ -199,13 +207,7 @@ export const handlers: Handlers = {
       logActivity(app.database, staff, 'receiptChanged', staff.staffId, words.name, app.now());
     });
   },
-  savePrinterChoices: (app, choices) => {
-    const staff = requirePermission(app, 'manageSettings');
-    inTransaction(app.database, () => {
-      savePrinterChoices(app.database, choices);
-      logActivity(app.database, staff, 'printerChanged', staff.staffId, choices.connection, app.now());
-    });
-  },
+  ...printerActions,
   readActivity: (app, { after }) => {
     requirePermission(app, 'viewReports');
     return readActivity(app.database, after, pageSize);

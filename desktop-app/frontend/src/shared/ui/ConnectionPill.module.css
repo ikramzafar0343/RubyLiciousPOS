@@ -30,6 +30,10 @@
   color: var(--stage-held);
 }
 
+.check {
+  color: var(--danger);
+}
+
 .inDialog {
   width: min(420px, calc(100vw - 88px));
 }

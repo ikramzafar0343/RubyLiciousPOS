@@ -66,7 +66,11 @@ export function saveNumberSeries(database: SqliteDatabase, numberSeries: string)
 /** Work that was waiting when the backup was made may have been finished since, so nothing starts by itself. */
 export function forgetUnfinishedWork(database: SqliteDatabase): void {
   database.exec('DELETE FROM unfinished_cart');
-  database.exec("UPDATE print_jobs SET state = 'unknown' WHERE state IN ('queued', 'sending')");
+  // Nobody can still say if these papers came out, so nobody is asked.
+  database.exec(
+    `UPDATE print_jobs SET state = 'unknown', settled_at = created_at
+     WHERE state IN ('queued', 'sending') OR settled_at IS NULL AND state IN ('failed', 'unknown')`,
+  );
 }
 
 export interface BackupFacts {

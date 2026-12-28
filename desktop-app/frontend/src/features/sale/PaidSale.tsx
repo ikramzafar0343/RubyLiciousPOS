@@ -7,6 +7,7 @@ import { useCartActions, type FinishedSale } from '@/shared/cart/CartProvider';
 import { useStatus } from '@/shared/counter/CounterProvider';
 import { useRead } from '@/shared/counter/useRead';
 import { lineText, orderTypeNames } from '@/shared/orders/orderText';
+import { paperState } from '@/shared/printing/printerText';
 import panel from './OrderPanel.module.css';
 import styles from './PaidSale.module.css';
 
@@ -56,6 +57,7 @@ export function PaidSale({ sale }: { readonly sale: FinishedSale }): ReactElemen
           </p>
         </div>
         <SavedNote isNew={sale.isNew} />
+        <ReceiptNote orderId={sale.orderId} />
       </div>
       <div className={styles['footer']}>
         <button type="button" autoFocus onClick={dismiss} className={styles['next']}>
@@ -76,8 +78,22 @@ function SavedNote({ isNew }: { readonly isNew: boolean }): ReactElement {
   return (
     <p role="status" className={styles['saved']}>
       {text}
-      <br />
-      Check printer: no printer is connected yet.
+    </p>
+  );
+}
+
+/** Says what really happened to the paper. A sale is safe in every case (PRN-01). */
+function ReceiptNote({ orderId }: { readonly orderId: string }): ReactElement | null {
+  const { printer } = useStatus();
+  const { value } = useRead('readPapers', { orderId }, printer.changes);
+  const receipt = value?.find(({ document }) => document === 'receipt');
+  const text = receipt
+    ? `Receipt: ${paperState(receipt, printer)}.`
+    : 'No printer is set up, so no receipt is printed.';
+  if (!receipt && printer.isChosen) return null;
+  return (
+    <p role="status" className={styles['saved']}>
+      {text}
     </p>
   );
 }

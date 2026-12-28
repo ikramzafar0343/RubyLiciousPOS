@@ -31,6 +31,7 @@ export async function saveCartAsOrder(
   const notice = `${orderNumber} ${stage === 'held' ? 'is on hold' : 'was sent to the kitchen, unpaid'}`;
   if (!payment || tenderedPaisa === null) return { ok: true, notice, finished: null };
   const finished = {
+    orderId: cart.orderId,
     orderNumber,
     orderType: cart.orderType,
     stage,

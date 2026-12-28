@@ -6,11 +6,13 @@ import { classNames, Dialog } from '@ruby/design';
 import { useStatus } from '@/shared/counter/CounterProvider';
 import { dayOf, timeOf } from '@/shared/format/dates';
 import { countText } from '@/shared/format/text';
+import { PapersToCheck } from '@/shared/printing/PapersToCheck';
+import { mustCheckPrinter, printerState } from '@/shared/printing/printerText';
 import styles from './ConnectionPill.module.css';
 
 /** Always shows if the cloud can be reached and how much waits for it (UI-12). */
 export function ConnectionPill(): ReactElement {
-  const { sync } = useStatus();
+  const { sync, printer } = useStatus();
   const [isOpen, setIsOpen] = useState(false);
   const name = { online: 'Online', offline: 'Offline', connecting: 'Connecting' }[sync.connection];
   return (
@@ -25,11 +27,13 @@ export function ConnectionPill(): ReactElement {
         <span aria-hidden="true" className={classNames(styles['dot'], sync.connection === 'online' && styles['on'])} />
         {name}
         {sync.waiting > 0 && <span className={styles['waiting']}>{sync.waiting} waiting</span>}
+        {mustCheckPrinter(printer) && <span className={styles['check']}>Check printer</span>}
       </button>
       {isOpen && (
-        <Dialog title="Internet and sync" onClose={() => setIsOpen(false)}>
+        <Dialog title="Internet, sync and printer" onClose={() => setIsOpen(false)}>
           <div className={styles['inDialog']}>
             <SyncFacts />
+            <PapersToCheck />
           </div>
         </Dialog>
       )}
@@ -39,13 +43,13 @@ export function ConnectionPill(): ReactElement {
 
 /** The true state of sync and printing, in words. */
 export function SyncFacts(): ReactElement {
-  const { sync, waitingToPrint } = useStatus();
+  const { sync, printer } = useStatus();
   const facts: ReadonlyArray<readonly [string, string]> = [
     ['Internet', connectionText(sync.connection)],
     ['Changes waiting to sync', String(sync.waiting)],
     ['Last synced', sync.lastSuccessAt === null ? 'Not yet' : lastSynced(sync.lastSuccessAt)],
-    ['Printer', 'Not connected yet'],
-    ['Waiting to print', countText(waitingToPrint, 'paper', 'papers')],
+    ['Printer', printerState(printer)],
+    ['Waiting to print', countText(printer.waiting, 'paper', 'papers')],
   ];
   const isNew = sync.problem === 'setupCodeNeeded';
   const clockMinutes = Math.round(Math.abs(sync.clockDifferenceSeconds ?? 0) / 60);

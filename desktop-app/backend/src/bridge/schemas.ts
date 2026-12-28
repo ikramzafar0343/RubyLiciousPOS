@@ -151,6 +151,7 @@ export const actionInputs = {
     {
       name: text(40),
       tagline: Type.String({ maxLength: 60 }),
+      address: Type.String({ maxLength: 120 }),
       phone: Type.String({ maxLength: 40 }),
       instagram: Type.String({ maxLength: 40 }),
       message: Type.String({ maxLength: 60 }),
@@ -160,11 +161,23 @@ export const actionInputs = {
   savePrinterChoices: Type.Object(
     {
       connection: oneOf(['usb', 'network', 'bluetooth']),
+      printerName: textOrNull(220),
+      address: textOrNull(21),
+      columns: Type.Union([Type.Literal(42), Type.Literal(48)]),
       printsReceipt: Type.Boolean(),
       printsKitchenTicket: Type.Boolean(),
+      printsShiftReport: Type.Boolean(),
+      opensDrawer: Type.Boolean(),
     },
     closed,
   ),
+  listPrinters: nothing,
+  printTestPage: nothing,
+  printPaper: Type.Object({ orderId: uuid, document: oneOf(['receipt', 'kitchen_ticket']) }, closed),
+  readPapers: Type.Object({ orderId: uuid }, closed),
+  readPapersToCheck: nothing,
+  settlePaper: Type.Object({ printJobId: uuid, answer: oneOf(['printed', 'printAgain', 'notNeeded']) }, closed),
+  openDrawer: Type.Object({ reason: text(60), manager }, closed),
   readActivity: Type.Object({ after: orNull(Type.Object({ activityId: uuid, happenedAt: utcTime }, closed)) }, closed),
   saveStaff: Type.Object(
     {

@@ -5,13 +5,26 @@ export { inTransaction } from './connection/transaction.ts';
 export { readDevice, takeOrderNumber, takeSyncSequence, type Device } from './queries/device.ts';
 export { findSavedOrder, insertOrder, insertOrderLine, type NewOrder, type SavedOrder } from './queries/orders.ts';
 export { insertPayment } from './queries/payments.ts';
+export { insertActivity, insertSyncEntry } from './queries/records.ts';
 export {
-  countWaitingPrintJobs,
-  insertActivity,
+  countPrintJobs,
+  failOldPrintJobs,
+  findFirstPaper,
+  findPrintJob,
   insertPrintJob,
-  insertSyncEntry,
+  nextPrintJob,
+  readPapersOfOrder,
+  readPapersToCheck,
+  readReceiptFacts,
+  requeuePrintJob,
+  savePrintState,
+  settlePrintJob,
+  stopInterruptedPrints,
+  type PaperView,
   type PrintDocument,
-} from './queries/records.ts';
+  type PrintJob,
+  type PrintState,
+} from './queries/printJobs.ts';
 export {
   finishSetup,
   isDeviceSetUp,
@@ -98,6 +111,7 @@ export {
   type StockItem,
 } from './queries/stock.ts';
 export {
+  isPrinterChosen,
   readCloudAddress,
   readPrinterChoices,
   readReceiptWords,

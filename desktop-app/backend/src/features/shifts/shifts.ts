@@ -5,12 +5,15 @@ import {
   insertCashMovement,
   insertShift,
   inTransaction,
+  readDevice,
   readDrawerMoney,
   type OpenShift,
   type SqliteDatabase,
   type Staff,
 } from '@ruby/desktop-database';
 import { addToOutbox, approvalFor } from '../outbox/addToOutbox.ts';
+import { paperTime } from '../printing/preparePaper.ts';
+import { openDrawerForCash, queueShiftReport } from '../printing/queuePapers.ts';
 import { authorise, logActivity, type Actor } from '../staff/approval.ts';
 
 export function requireShift(database: SqliteDatabase): OpenShift {
@@ -36,7 +39,7 @@ export function startShift(
   });
 }
 
-/** Opens the drawer without a sale, so a cashier needs a manager for it. */
+/** Cash that is no sale. A cashier needs a manager for it. */
 export function moveCash(
   database: SqliteDatabase,
   request: {
@@ -75,6 +78,17 @@ export function moveCash(
       detail,
       now,
     );
+    openDrawerForCash(database, now);
+  });
+}
+
+/** Opens the drawer without any cash movement, for example to give change. It is always logged (PRN-27). */
+export function openDrawer(database: SqliteDatabase, reason: string, actor: Actor, now: Date): void {
+  inTransaction(database, () => {
+    const { shiftId: recordId } = requireShift(database);
+    authorise(database, actor, { action: 'openDrawerWithoutSale', recordId, reason, detail: reason }, now);
+    logActivity(database, actor.staff, 'drawerOpened', recordId, reason, now);
+    openDrawerForCash(database, now);
   });
 }
 
@@ -88,12 +102,23 @@ export function endShift(
   return inTransaction(database, () => {
     const shift = requireShift(database);
     if (shift.shiftId !== request.shiftId) throw new RuleError('shiftNotOpen', 'This shift is already closed');
-    const expectedPaisa = expectedInDrawer(readDrawerMoney(database, shift.shiftId));
+    const money = readDrawerMoney(database, shift.shiftId);
+    const expectedPaisa = expectedInDrawer(money);
     closeShift(database, { ...request, staffId: staff.staffId, closedAt: now.toISOString(), expectedPaisa });
     const payload = { countedPaisa: request.countedPaisa, expectedPaisa };
     addToOutbox(database, { kind: 'shiftClosed', recordId: shift.shiftId, staffId: staff.staffId, payload }, now);
     const differencePaisa = toPaisa(request.countedPaisa - expectedPaisa);
     logActivity(database, staff, 'shiftClosed', shift.shiftId, describe(request.countedPaisa, differencePaisa), now);
+    const report = {
+      counterName: readDevice(database).numberSeries,
+      openedBy: shift.openedByName,
+      openedAt: paperTime(shift.openedAt),
+      closedBy: staff.name,
+      closedAt: paperTime(now.toISOString()),
+      money,
+      countedPaisa: request.countedPaisa,
+    };
+    queueShiftReport(database, report, now);
     return { differencePaisa };
   });
 }

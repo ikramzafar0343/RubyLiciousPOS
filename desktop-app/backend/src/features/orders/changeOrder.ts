@@ -1,7 +1,6 @@
 import { createHash } from 'node:crypto';
 import {
   calculateOrderTotals,
-  createUuidV7,
   formatRupees,
   orderChangeAction,
   RuleError,
@@ -15,18 +14,16 @@ import {
   findOrderChange,
   insertOrderChange,
   insertPayment,
-  insertPrintJob,
   insertRefund,
   isRefusedByCloud,
   inTransaction,
-  readPrinterChoices,
   replaceOrderLines,
   updateOrder,
   type OrderView,
-  type PrintDocument,
   type SqliteDatabase,
 } from '@ruby/desktop-database';
 import { addToOutbox, approvalFor } from '../outbox/addToOutbox.ts';
+import { queueOrderPapers, type OrderEvent } from '../printing/queuePapers.ts';
 import { authorise, logActivity, type Actor } from '../staff/approval.ts';
 import { checkOrderChange, type CheckedChange, type OrderChangeRequest } from './orderChangeRequest.ts';
 
@@ -118,14 +115,7 @@ export function changeOrder(
       );
     }
     if (request.isReviewed) acceptReview(database, order.orderId, changedAt);
-    for (const document of documentsFor(database, order, request, change)) {
-      insertPrintJob(database, {
-        printJobId: createUuidV7(now),
-        orderId: order.orderId,
-        document,
-        createdAt: changedAt,
-      });
-    }
+    queueOrderPapers(database, paperEvent(order, request, change), now);
     logActivity(database, actor.staff, activityOf(kind, change), order.orderId, detail, now);
     return { orderNumber: order.orderNumber, alreadySaved: false };
   });
@@ -195,20 +185,17 @@ function describe(order: OrderView, request: OrderChangeRequest, totals: OrderTo
   return parts.join(', ');
 }
 
-/** The kitchen gets a ticket when an order is sent or its items change. A receipt is for a fully paid order. */
-function documentsFor(
-  database: SqliteDatabase,
-  order: OrderView,
-  request: OrderChangeRequest,
-  change: CheckedChange,
-): PrintDocument[] {
-  const choices = readPrinterChoices(database);
-  const isSentNow = change.stage === 'kitchen' && order.stage === 'held';
-  const isWithKitchen = change.stage === 'kitchen' || change.stage === 'ready';
-  const documents: PrintDocument[] = [];
-  if (choices.printsKitchenTicket && (isSentNow || (isWithKitchen && change.areLinesChanged))) {
-    documents.push('kitchen_ticket');
-  }
-  if (choices.printsReceipt && request.payment && change.keptPaisa > 0) documents.push('receipt');
-  return documents;
+/** The kitchen gets a ticket when an order is sent, when its items change, and when it must stop cooking. */
+function paperEvent(order: OrderView, request: OrderChangeRequest, change: CheckedChange): OrderEvent {
+  const isInKitchen = order.stage === 'kitchen' || order.stage === 'ready';
+  // Food that is ready cannot be stopped any more.
+  const isTooLate = change.isClosing && order.stage === 'ready';
+  const isCookedNow = !change.isClosing && (isInKitchen || (order.stage === 'held' && change.stage === 'kitchen'));
+  return {
+    orderId: order.orderId,
+    kitchenHad: isInKitchen && !isTooLate ? order.lines : null,
+    kitchenNeeds: isCookedNow ? request.lines : null,
+    isPaidNow: request.payment !== null && change.keptPaisa > 0,
+    isCashMoved: request.payment?.method === 'cash' || request.refund !== null,
+  };
 }

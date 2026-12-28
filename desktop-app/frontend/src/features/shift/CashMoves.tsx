@@ -11,6 +11,7 @@ import { useFeedback } from '@/shared/feedback/ToastProvider';
 import { timeOf } from '@/shared/format/dates';
 import { readRupees, rupeesText } from '@/shared/format/money';
 import { Card } from '@/shared/ui/Card';
+import { OpenDrawer } from './OpenDrawer';
 import styles from './CashMoves.module.css';
 
 interface CashMovesProps {
@@ -46,38 +47,41 @@ export function CashMoves({ movements, onSaved }: CashMovesProps): ReactElement 
       title="Cash in and out"
       subtitle="Suppliers, gas, change and other small payments."
       tools={
-        <form className={styles['form']} onSubmit={submit}>
-          <Chip isOn={direction === 'out'} onChoose={() => setDirection('out')}>
-            Take out
-          </Chip>
-          <Chip isOn={direction === 'in'} onChoose={() => setDirection('in')}>
-            Put in
-          </Chip>
-          <div className={styles['amount']}>
-            <TextField
-              label="Amount in rupees"
-              isLabelHidden
-              look="amount"
-              inputMode="numeric"
-              placeholder="Rs"
-              value={form.amount}
-              onChange={(typed) => setForm({ ...form, amount: rupeesText(typed) })}
-            />
-          </div>
-          <div className={styles['reason']}>
-            <TextField
-              label="Reason"
-              isLabelHidden
-              placeholder="Reason"
-              maxLength={60}
-              value={form.reason}
-              onChange={(typed) => setForm({ ...form, reason: typed })}
-            />
-          </div>
-          <Button type="submit" look="ink" size="medium" disabled={isBusy || amountPaisa === 0 || reason === ''}>
-            Save
-          </Button>
-        </form>
+        <>
+          <form className={styles['form']} onSubmit={submit}>
+            <Chip isOn={direction === 'out'} onChoose={() => setDirection('out')}>
+              Take out
+            </Chip>
+            <Chip isOn={direction === 'in'} onChoose={() => setDirection('in')}>
+              Put in
+            </Chip>
+            <div className={styles['amount']}>
+              <TextField
+                label="Amount in rupees"
+                isLabelHidden
+                look="amount"
+                inputMode="numeric"
+                placeholder="Rs"
+                value={form.amount}
+                onChange={(typed) => setForm({ ...form, amount: rupeesText(typed) })}
+              />
+            </div>
+            <div className={styles['reason']}>
+              <TextField
+                label="Reason"
+                isLabelHidden
+                placeholder="Reason"
+                maxLength={60}
+                value={form.reason}
+                onChange={(typed) => setForm({ ...form, reason: typed })}
+              />
+            </div>
+            <Button type="submit" look="ink" size="medium" disabled={isBusy || amountPaisa === 0 || reason === ''}>
+              Save
+            </Button>
+          </form>
+          <OpenDrawer />
+        </>
       }
     >
       {problem !== null && (

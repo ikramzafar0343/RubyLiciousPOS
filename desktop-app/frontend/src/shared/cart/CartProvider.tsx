@@ -13,6 +13,7 @@ import { saveCartAsOrder } from './saveCartAsOrder';
 
 /** A sale that was just paid. It is shown until the next order starts. */
 export interface FinishedSale {
+  readonly orderId: string;
   readonly orderNumber: string;
   readonly orderType: OrderType;
   readonly stage: OrderStage;

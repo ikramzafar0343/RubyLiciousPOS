@@ -17,15 +17,13 @@ import {
   insertOrder,
   insertOrderLine,
   insertPayment,
-  insertPrintJob,
   inTransaction,
   readDevice,
-  readPrinterChoices,
   takeOrderNumber,
-  type PrintDocument,
   type SqliteDatabase,
 } from '@ruby/desktop-database';
 import { addToOutbox } from '../outbox/addToOutbox.ts';
+import { queueOrderPapers } from '../printing/queuePapers.ts';
 import { checkNewOrder, checksumOf, type NewOrderRequest } from './newOrderRequest.ts';
 
 export interface SaveOrderResult {
@@ -100,9 +98,17 @@ export function saveNewOrder(
       happenedAt: createdAt,
       detail: `${payload.orderNumber}, ${formatRupees(totals.totalPaisa)}, ${request.payment ? 'paid' : 'not paid'}`,
     });
-    for (const document of documentsFor(database, request, totals.totalPaisa)) {
-      insertPrintJob(database, { printJobId: createUuidV7(now), orderId: request.orderId, document, createdAt });
-    }
+    queueOrderPapers(
+      database,
+      {
+        orderId: request.orderId,
+        kitchenHad: null,
+        kitchenNeeds: request.stage === 'kitchen' ? request.lines : null,
+        isPaidNow: request.payment?.amountPaisa === totals.totalPaisa,
+        isCashMoved: request.payment?.method === 'cash',
+      },
+      now,
+    );
     return { orderNumber: payload.orderNumber, totalPaisa: totals.totalPaisa, alreadySaved: false };
   });
 }
@@ -114,13 +120,4 @@ function requirePermission(database: SqliteDatabase, staffId: string, takesPayme
     checkPermission(staff.role, 'createOrder') === 'allowed' &&
     (!takesPayment || checkPermission(staff.role, 'takePayment') === 'allowed');
   if (!allowed) throw new RuleError('staffNotAllowed', 'This staff member cannot save the order');
-}
-
-/** The kitchen gets a ticket when the order is sent. A receipt is only for a fully paid order. */
-function documentsFor(database: SqliteDatabase, request: NewOrderRequest, totalPaisa: Paisa): PrintDocument[] {
-  const choices = readPrinterChoices(database);
-  const documents: PrintDocument[] = [];
-  if (choices.printsKitchenTicket && request.stage === 'kitchen') documents.push('kitchen_ticket');
-  if (choices.printsReceipt && request.payment?.amountPaisa === totalPaisa) documents.push('receipt');
-  return documents;
 }

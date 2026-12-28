@@ -26,6 +26,16 @@
   text-align: center;
 }
 
+.aboutLine {
+  display: block;
+}
+
+.banner {
+  margin-bottom: 10px;
+  font-weight: 700;
+  text-align: center;
+}
+
 .head {
   display: flex;
   justify-content: space-between;

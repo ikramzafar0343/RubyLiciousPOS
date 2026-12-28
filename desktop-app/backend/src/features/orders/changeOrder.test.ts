@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, test } from 'vitest';
 import { createUuidV7, rupees, toPaisa } from '@ruby/business-rules';
-import { countWaitingPrintJobs, findOrder, readDrawerMoney, type OrderView } from '@ruby/desktop-database';
+import { countPrintJobs, findOrder, readDrawerMoney, type OrderView } from '@ruby/desktop-database';
 import {
   makeOrder,
   newTestDatabase,
@@ -99,13 +99,13 @@ test('a second tap saves the change once, and an old screen cannot overwrite a n
 
 test('an unpaid order is edited by a cashier, and paid later into the open shift', () => {
   const order = newOrder({ payment: null });
-  const jobs = countWaitingPrintJobs(database);
+  const jobs = countPrintJobs(database).waiting;
   const [first] = order.lines;
   assert.ok(first);
   const edited = change(order, { lines: [first] });
   assert.equal(edited.totalPaisa, rupees(1_100));
   assert.ok(edited.editedAt);
-  assert.equal(countWaitingPrintJobs(database), jobs + 1, 'the kitchen gets a new ticket');
+  assert.equal(countPrintJobs(database).waiting, jobs + 1, 'the kitchen gets a new ticket');
   assert.throws(() => change(edited, { payment: cash(1_000) }), { code: 'moneyDoesNotMatch' });
   const paid = change(edited, { payment: cash(1_100) });
   assert.equal(paid.keptPaisa, rupees(1_100));
@@ -192,7 +192,7 @@ test('without internet an order of another counter can move and be paid, but not
 test('printing follows the printer choices, and copies are numbered', () => {
   database.prepare('UPDATE counter_settings SET prints_kitchen_ticket = 0').run();
   const order = newOrder();
-  assert.equal(countWaitingPrintJobs(database), 1);
+  assert.equal(countPrintJobs(database).waiting, 1);
   database.prepare('UPDATE counter_settings SET prints_kitchen_ticket = 1').run();
   const [first] = order.lines;
   assert.ok(first);
@@ -204,7 +204,35 @@ test('printing follows the printer choices, and copies are numbered', () => {
     [
       { document: 'receipt', copy_number: 1 },
       { document: 'kitchen_ticket', copy_number: 1 },
-      { document: 'receipt', copy_number: 2 },
+      { document: 'receipt', copy_number: 1 },
     ],
   );
+});
+
+test('the kitchen is told what to add and what to stop, and only while it can', () => {
+  const tickets = (): unknown[] =>
+    readRows(database, "SELECT content FROM print_jobs WHERE document = 'kitchen_ticket' ORDER BY rowid").map((row) =>
+      (JSON.parse(String(row['content'])) as Array<Record<string, unknown>>).map(
+        ({ change: what, quantity, name }) => `${String(what)} ${String(quantity)} ${String(name)}`,
+      ),
+    );
+  const order = newOrder({ payment: null });
+  const [burger, fries] = order.lines;
+  assert.ok(burger && fries);
+  const edited = change(order, { lines: [{ ...burger, quantity: 3 }] });
+  change(edited, { stage: 'cancelled', reason: 'Left' }, approved);
+  assert.deepEqual(tickets(), [
+    ['null 2 Test burger', 'null 1 Test fries'],
+    ['add 1 Test burger', 'cancel 1 Test fries'],
+    ['cancel 3 Test burger'],
+  ]);
+  const ready = change(newOrder({ payment: null }), { stage: 'ready' });
+  change(ready, { stage: 'cancelled', reason: 'Left' }, approved);
+  assert.equal(tickets().length, 4, 'cooked food needs no ticket');
+});
+
+test('without a chosen printer nothing waits to be printed', () => {
+  database.prepare('UPDATE counter_settings SET printer_name = NULL').run();
+  newOrder();
+  assert.equal(countPrintJobs(database).waiting, 0);
 });

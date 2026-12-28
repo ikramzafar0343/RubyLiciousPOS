@@ -118,6 +118,27 @@ The second reviewer checked this part twice. The first check found 8 problems an
 | Backup put back on a new PC | Sells at once. Syncs after a manager enters a new setup code |
 | Old PC used again after its backup went to a new PC | Refused by the cloud |
 
+## Printing test results
+
+A test printer on the network that reads the real ESC/POS bytes. **No real printer has been used.** The printer test sheet in `docs/rules/08` must be done with the shop's own model.
+
+| Test | Result |
+|---|---|
+| Receipt, kitchen ticket, shift report, test page and drawer pulse, on 48 and 42 letters | Works. The bytes were drawn and looked at |
+| Changed order | The kitchen gets only ADD and CANCEL lines |
+| Unpaid or cancelled order | The paper says that it is not a receipt |
+| Second print | Says DUPLICATE with a number, and is in the activity record |
+| Urdu dish name | Printed as a picture |
+| Items that do not add up to the total | Not printed |
+| No paper, printer off | The sale is saved. The papers print when the printer works again, for 30 minutes |
+| Cable pulled out while printing | Nothing prints twice by itself. The app asks "Did it print?" |
+| Printer that never answers status questions | Shown as "Sent to printer", never as "Printed" |
+| 30 sales quickly | One paper at a time |
+| Address outside the shop | Refused |
+| Printing through the Windows print service | 70,000 bytes arrived unchanged in the queue of Wine, a Windows copy on Linux. Not tried on Windows |
+
+Known limits: a printer without paper may not open the drawer, so the drawer's key is needed then. A USB or Bluetooth printer never says "Printed", because Windows only confirms that it took the paper.
+
 ## Not built yet
 
 - Taking stock off when a dish is sold. It needs a recipe for each dish.
@@ -129,7 +150,7 @@ The second reviewer checked this part twice. The first check found 8 problems an
 - A repair tool for an order that the cloud refused at its first sending. Such an order takes no more changes from the cloud.
 - A shift's money shown on another counter. Shifts go to the cloud, but a payment downloaded from another counter belongs to no shift on this PC.
 - The nightly check that compares PC and cloud totals (SYN-15), its alerts, and the 30-day clean-up of sent entries.
-- Printing. Print jobs are saved and the receipt and kitchen ticket can be seen on the screen, but nothing prints them.
+- A QR code on the receipt. No tax authority has confirmed anything, so there is nothing true to show (TAX-02).
 - Phone app, Windows installer, signing and automatic updates.
 - Hosting. The API has run only on a test machine.
 - Backups of the cloud database. They depend on the hosting choice.
@@ -156,11 +177,12 @@ The second reviewer checked this part twice. The first check found 8 problems an
 - An order with a total of zero is refused, because a paid order must have a payment. Free staff meals would need their own rule.
 - One order can have at most 100 different lines, so that every order fits in one sync request.
 - An order with a detail that the cloud would refuse, such as a name that is too long, is refused on the PC before it is saved. The screen limits what can be typed.
-- Additions to the design: a sign on every screen that opens the internet, sync and printer facts, a reason when an order is cancelled, deleted or refunded, a question before a shift is closed, a second typing of a new PIN, a Save button for the receipt words, the Backups card and restore screens, the Needs review page and its red line on an order, and a warning when stock is below zero.
+- Additions to the design for printing: choosing the printer, paper width, test page, shift report and drawer in Settings, an address on the receipt, print buttons and paper states on an order, "Check printer" and "Did it print?", and an Open drawer button on Shift.
+- Other additions to the design: a sign on every screen that opens the internet, sync and printer facts, a reason when an order is cancelled, deleted or refunded, a question before a shift is closed, a second typing of a new PIN, a Save button for the receipt words, the Backups card and restore screens, the Needs review page and its red line on an order, and a warning when stock is below zero.
 - A product or a stock item is deleted without a question, and Undo puts it back.
 - A cashier can count stock and take cash out only with a manager's PIN.
 
 ## Next
 
-1. Printing on the 80 mm printer.
-2. The Windows installer.
+1. The Windows installer.
+2. The printer test sheet with the shop's own printer.

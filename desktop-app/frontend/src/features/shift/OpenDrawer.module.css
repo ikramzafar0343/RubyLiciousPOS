@@ -1,0 +1,10 @@
+.form {
+  display: grid;
+  gap: 16px;
+  width: min(420px, calc(100vw - 88px));
+}
+
+.problem {
+  color: var(--danger);
+  font-weight: 700;
+}

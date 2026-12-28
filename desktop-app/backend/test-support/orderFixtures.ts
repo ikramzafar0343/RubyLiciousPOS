@@ -22,6 +22,8 @@ export function openTestDatabase(path: string): TestDatabase {
               ON CONFLICT DO NOTHING`,
     )
     .run('01900000-0000-7000-8000-0000000000d1');
+  // Papers are made only when a printer is chosen.
+  database.prepare("UPDATE counter_settings SET printer_name = 'Test printer'").run();
   for (const { staffId, name, role } of [testCashier, testManager]) {
     database
       .prepare('INSERT INTO staff (staff_id, name, role, is_active) VALUES (?, ?, ?, 1) ON CONFLICT DO NOTHING')

@@ -14,3 +14,18 @@
   color: var(--stage-cancelled);
   text-align: center;
 }
+
+.print {
+  margin-top: 18px;
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.states {
+  margin-top: 12px;
+  list-style: none;
+}

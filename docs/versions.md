@@ -15,6 +15,7 @@ Exact versions are pinned in the `package.json` files and `pnpm-lock.yaml`.
 | esbuild | 0.28.2 | Pinned. Packs the counter's own code |
 | Playwright (`playwright-core`) | 1.63.0 | Pinned, tests only. Drives the real app window |
 | better-sqlite3 | 13.2.0 (SQLite 3.54.1) | Pinned. Used by the counter |
+| koffi | 3.5.1 | Pinned. Sends print bytes to the Windows print service. Tried in Wine only |
 | Fastify, pg | 5.12.10, 8.23.1 | Pinned. Used by the cloud API |
 | TypeBox, Ajv | 1.4.13, 8.21.0 | Pinned. Data formats and their checks |
 | PostgreSQL | 18.7 | Tests start their own copy (`embedded-postgres` 18.7.0-beta.19, tests only) |

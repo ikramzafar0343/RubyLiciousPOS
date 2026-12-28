@@ -132,7 +132,7 @@ test('settings: a new cashier, the receipt words and the record of who did what'
   await counter.button('Save receipt').click();
   await counter.said('Receipt updated');
   await counter.button('Printer and sync').click();
-  await page.getByText('Not connected yet').first().waitFor();
+  await page.getByText('Not set up yet').first().waitFor();
   await counter.picture('32-printer');
   await counter.button('Activity').click();
   await page.getByText(/Changed the receipt/).waitFor();

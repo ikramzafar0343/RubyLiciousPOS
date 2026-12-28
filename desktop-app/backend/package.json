@@ -8,7 +8,8 @@
     "./bridge": "./src/bridge/index.ts",
     "./test-support": "./test-support/orderFixtures.ts",
     "./test-support/actions": "./test-support/actions.ts",
-    "./test-support/keeper": "./test-support/testKeeper.ts"
+    "./test-support/keeper": "./test-support/testKeeper.ts",
+    "./test-support/printer": "./test-support/fakePrinter.ts"
   },
   "scripts": {
     "build": "node scripts/buildApp.ts",
@@ -19,8 +20,10 @@
     "@ruby/business-rules": "workspace:*",
     "@ruby/contracts": "workspace:*",
     "@ruby/desktop-database": "workspace:*",
+    "@ruby/receipt": "workspace:*",
     "ajv": "8.21.0",
     "better-sqlite3": "13.2.0",
+    "koffi": "3.5.1",
     "typebox": "1.4.13"
   },
   "devDependencies": {

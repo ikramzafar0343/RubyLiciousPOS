@@ -29,7 +29,7 @@ await Promise.all([
     outdir: dist,
     outExtension: { '.js': '.mjs' },
     format: 'esm',
-    external: ['electron', 'better-sqlite3'],
+    external: ['electron', 'better-sqlite3', 'koffi'],
     // Some packages still use `require`, which an ES module does not have.
     banner: { js: "import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);" },
   }),

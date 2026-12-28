@@ -39,6 +39,13 @@ const names: Readonly<Record<ActionName, true>> = {
   readSettings: true,
   saveReceiptWords: true,
   savePrinterChoices: true,
+  listPrinters: true,
+  printTestPage: true,
+  printPaper: true,
+  readPapers: true,
+  readPapersToCheck: true,
+  settlePaper: true,
+  openDrawer: true,
   readActivity: true,
   saveStaff: true,
 };

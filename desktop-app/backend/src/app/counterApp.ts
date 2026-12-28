@@ -1,12 +1,14 @@
 import { businessDate, RuleError } from '@ruby/business-rules';
 import {
   countOpenOrders,
-  countWaitingPrintJobs,
+  countPrintJobs,
   findOpenShift,
   isDeviceSetUp,
+  isPrinterChosen,
   isRegistered,
   readCloudAddress,
   readDevice,
+  readPrinterChoices,
   readStaffLogins,
   readSyncStatus,
   type SqliteDatabase,
@@ -17,6 +19,7 @@ import type { Backups } from '../features/backup/backups.ts';
 import type { RestoreDesk } from '../features/backup/restoreDesk.ts';
 import { registerRestored, registerWithCode } from '../features/setup/registerRestored.ts';
 import { connectToCloud } from '../features/setup/setUpCounter.ts';
+import type { PrintDesk } from '../features/printing/printDesk.ts';
 import type { PreparedStaffChange } from '../features/staff/staffChanges.ts';
 import { StaffSession } from '../features/staff/staffSession.ts';
 import type { SecretKeeper } from '../security/secretKeeper.ts';
@@ -33,6 +36,12 @@ export interface CounterParts {
   readonly isDamaged?: boolean;
   /** Lets the person choose a folder in a Windows dialog. Null when it was closed. */
   readonly chooseFolder?: () => Promise<string | null>;
+  readonly printing?: PrintingParts;
+}
+
+export interface PrintingParts {
+  readonly listPrinters: () => Promise<readonly string[]>;
+  readonly startDesk: (database: SqliteDatabase, now: () => Date) => PrintDesk;
 }
 
 /** One running counter: its database, who is signed in, and its connection to the cloud. */
@@ -52,6 +61,8 @@ export class CounterApp {
   readonly restore: RestoreDesk | null;
   readonly chooseFolder: () => Promise<string | null>;
   private readonly isDamaged: boolean;
+  private readonly printing: PrintingParts | null;
+  private desk: PrintDesk | null = null;
 
   constructor(database: SqliteDatabase, keeper: SecretKeeper, parts: CounterParts = {}) {
     this.database = database;
@@ -61,6 +72,7 @@ export class CounterApp {
     this.restore = parts.restore ?? null;
     this.chooseFolder = parts.chooseFolder ?? (() => Promise.resolve(null));
     this.isDamaged = parts.isDamaged ?? false;
+    this.printing = parts.printing ?? null;
     this.session = new StaffSession(database, this.now);
   }
 
@@ -114,11 +126,25 @@ export class CounterApp {
     this.worker?.wake();
   }
 
+  /** Papers that waited when the app was closed come out now. */
+  startPrinting(): void {
+    this.desk ??= this.printing?.startDesk(this.database, this.now) ?? null;
+  }
+
+  /** Call after saving something that may need a paper or the drawer. */
+  wakePrinter(): void {
+    this.desk?.wake();
+  }
+
+  listPrinters(): Promise<readonly string[]> {
+    return this.printing?.listPrinters() ?? Promise.resolve([]);
+  }
+
   /** Stops new work and the present request. It never waits for the internet (ELE-20). */
   async close(): Promise<void> {
     this.closing.abort();
     this.restore?.cancel();
-    await Promise.all([this.worker?.stop(), this.backups?.stop()]);
+    await Promise.all([this.worker?.stop(), this.backups?.stop(), this.desk?.stop()]);
   }
 
   status(): CounterStatus {
@@ -149,7 +175,12 @@ export class CounterApp {
         lastSuccessAt: sync.lastSuccessAt,
         clockDifferenceSeconds: sync.clockDifferenceSeconds,
       },
-      waitingToPrint: countWaitingPrintJobs(database),
+      printer: this.desk?.status() ?? {
+        isChosen: isPrinterChosen(readPrinterChoices(database)),
+        problem: null,
+        changes: 0,
+        ...countPrintJobs(database),
+      },
       backup: this.backups?.status() ?? null,
     };
   }

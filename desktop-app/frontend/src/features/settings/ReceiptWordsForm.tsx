@@ -13,6 +13,7 @@ import styles from './ReceiptWordsForm.module.css';
 const fields = [
   ['name', 'Restaurant name', 40],
   ['tagline', 'Tagline', 60],
+  ['address', 'Address', 120],
   ['phone', 'Phone', 40],
   ['instagram', 'Instagram', 40],
   ['message', 'Message at the bottom', 60],
@@ -32,6 +33,7 @@ export function ReceiptWordsForm({ saved, onSaved }: ReceiptWordsFormProps): Rea
       ask('saveReceiptWords', {
         name: words.name.trim(),
         tagline: words.tagline.trim(),
+        address: words.address.trim(),
         phone: words.phone.trim(),
         instagram: words.instagram.trim(),
         message: words.message.trim(),
