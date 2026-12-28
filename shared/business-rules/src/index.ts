@@ -9,6 +9,9 @@ export {
   type OrderTotals,
 } from './orders/orderTotals.ts';
 export { canMoveStage, moveStage, orderStages, type OrderStage } from './orders/orderStage.ts';
+export { mergeStage, type MergedStage } from './orders/mergeStage.ts';
+export { orderChangeAction, type OrderChangeAction, type OrderChangeParts } from './orders/orderChangeAction.ts';
+export { numberedName } from './names/freeName.ts';
 export { checkDeliveryAddress, checkPayment, type PaymentAmounts } from './orders/orderChecks.ts';
 export { formatOrderNumber } from './orders/orderNumber.ts';
 export { calculatePaymentSummary, type PaymentStatus, type PaymentSummary } from './payments/paymentSummary.ts';

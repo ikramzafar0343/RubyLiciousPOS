@@ -28,12 +28,15 @@ export interface OrderChangeRequest {
   readonly refund: { readonly refundId: string; readonly amountPaisa: Paisa } | null;
   /** Hides the order from every list. An open order is cancelled too, and all its money is given back. */
   readonly isDeleted: boolean;
+  /** A manager says that an order in "Needs review" is right as it is. Nothing else changes with it. */
+  readonly isReviewed: boolean;
   readonly reason: string | null;
 }
 
 export interface CheckedChange {
   readonly stage: OrderStage;
-  readonly isClosed: boolean;
+  /** This change cancels or deletes the order. */
+  readonly isClosing: boolean;
   readonly areDetailsChanged: boolean;
   readonly areLinesChanged: boolean;
   /** Money kept after this change. */
@@ -43,10 +46,12 @@ export interface CheckedChange {
 const isOpen = (stage: OrderStage): boolean => stage !== 'completed' && stage !== 'cancelled';
 
 /** Checks every rule that does not depend on who is asking. */
-export function checkOrderChange(order: OrderView, request: OrderChangeRequest, totals: OrderTotals): CheckedChange {
-  if (!order.isFromHere) {
-    throw new RuleError('orderFromOtherDevice', 'This order was made on another device. Change it there');
-  }
+export function checkOrderChange(
+  order: OrderView,
+  request: OrderChangeRequest,
+  totals: OrderTotals,
+  isOnline: boolean,
+): CheckedChange {
   if (order.version !== request.version) {
     throw new RuleError('orderChangedMeanwhile', 'This order was changed. Open it again');
   }
@@ -55,6 +60,7 @@ export function checkOrderChange(order: OrderView, request: OrderChangeRequest, 
   const target = request.isDeleted && isOpen(order.stage) ? 'cancelled' : request.stage;
   const stage = target === order.stage ? target : moveStage(order.stage, target);
   const isClosed = request.isDeleted || stage === 'cancelled';
+  const isClosing = request.isDeleted || (isClosed && order.stage !== 'cancelled');
   const areLinesChanged = canonicalJson(order.lines) !== canonicalJson(request.lines);
   const areDetailsChanged =
     areLinesChanged ||
@@ -62,19 +68,35 @@ export function checkOrderChange(order: OrderView, request: OrderChangeRequest, 
     order.tableName !== request.tableName ||
     order.customerPhone !== request.customerPhone ||
     order.deliveryAddress !== request.deliveryAddress;
-  if (order.stage === 'cancelled' && !request.isDeleted) {
+  if (!order.isFromHere && !isOnline && (isClosing || areDetailsChanged || request.refund)) {
+    throw new RuleError('needsInternet', 'This order is from another counter. Change it when the internet is back');
+  }
+  if (request.isReviewed) {
+    checkReview(order, request, areDetailsChanged || stage !== order.stage);
+    return { stage, isClosing, areDetailsChanged, areLinesChanged, keptPaisa: order.keptPaisa };
+  }
+  // Money that is still kept for a cancelled order can be given back.
+  if (order.stage === 'cancelled' && !request.isDeleted && !request.refund) {
     throw new RuleError('orderCancelled', 'A cancelled order cannot be changed');
   }
   if (isClosed && areDetailsChanged) {
     throw new RuleError('orderClosing', 'Cancel an order without changing its items');
   }
-  const keptPaisa = settle(order, request, totals.totalPaisa, isClosed);
-  const needsReason = isClosed || request.refund !== null || (order.keptPaisa > 0 && areDetailsChanged);
+  const isMoneyTouched = request.payment !== null || request.refund !== null || areDetailsChanged || isClosing;
+  const keptPaisa = isMoneyTouched ? settle(order, request, totals.totalPaisa, isClosed) : order.keptPaisa;
+  const needsReason = isClosing || request.refund !== null || (order.keptPaisa > 0 && areDetailsChanged);
   if (needsReason && request.reason === null) throw new RuleError('reasonMissing', 'Write the reason');
   if (!areDetailsChanged && stage === order.stage && !request.payment && !request.refund && !request.isDeleted) {
     throw new RuleError('nothingChanged', 'Nothing was changed');
   }
-  return { stage, isClosed, areDetailsChanged, areLinesChanged, keptPaisa };
+  return { stage, isClosing, areDetailsChanged, areLinesChanged, keptPaisa };
+}
+
+function checkReview(order: OrderView, request: OrderChangeRequest, isAnythingElse: boolean): void {
+  if (order.reviewReason === null) throw new RuleError('nothingChanged', 'This order needs no review any more');
+  if (isAnythingElse || request.payment || request.refund || request.isDeleted) {
+    throw new RuleError('reviewAlone', 'Finish the review before you change the order');
+  }
 }
 
 function checkIds(request: OrderChangeRequest): void {
@@ -96,7 +118,7 @@ function settle(order: OrderView, request: OrderChangeRequest, totalPaisa: Paisa
   }
   if (isClosed) {
     if (payment) throw new RuleError('orderClosing', 'A cancelled order cannot take money');
-    if ((refund?.amountPaisa ?? 0) !== order.keptPaisa) {
+    if ((refund?.amountPaisa ?? 0) !== Math.max(0, order.keptPaisa)) {
       throw new RuleError('refundIncomplete', 'Give all the money back before the order is cancelled');
     }
     return toPaisa(0);

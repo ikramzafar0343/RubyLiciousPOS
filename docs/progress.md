@@ -8,8 +8,9 @@ Updated 28 December 2026.
 - PC database with safe saving settings, versioned migrations and records that cannot be erased.
 - Saving a new order with items, payment, activity, waiting print jobs and a waiting sync entry, all together or not at all.
 - Cloud database (PostgreSQL 18): versioned migrations, each restaurant sees only its own rows, and the API's login cannot change or erase a sale.
-- Cloud API that receives new orders once and gives other devices the new orders.
-- Sync for new orders on the counter side: sends, tries again, reads other counters' orders, and carries on after a restart.
+- Cloud API that receives every change once and gives the other devices the result.
+- Sync of orders, edits, payments, refunds, cancelled and deleted orders, shifts, cash in and out, menu with photos and stock. It sends, tries again, reads what other counters did, and carries on after a restart.
+- Two counters changing the same thing. The cloud settles it by the table in `docs/rules/07`. What it cannot settle goes to a manager under Settings, Needs review. No money record is lost.
 - Setting up a counter with a code that works once and for 10 minutes. The counter gets its own number series (D1, D2 and so on).
 - Staff list, PINs and roles. Changes are made online with a manager's PIN, and every counter downloads them.
 - PIN login on the counter, also offline. Blocking a lost device.
@@ -63,7 +64,23 @@ Real counter code and SQLite files, the real API and a real PostgreSQL 18.7, all
 | Counter PC put back from an older copy by hand, not with the app | Refused with a clear code |
 | A bad order in the middle | Goes to Needs review. The others continue |
 
-A second reviewer checked the sync and database code, found 9 problems, and checked the fixes again. Sending 50 orders took about 0.05 seconds on the test machine.
+A second reviewer checked the first part of the sync (new orders) and the database code, found 9 problems, and checked the fixes again. Sending 50 orders took about 0.05 seconds on the test machine.
+
+## Two counters changing the same thing
+
+Two real counter databases, the real API and PostgreSQL. Three of these also run in the app window. This part has no second review yet.
+
+| Test | Result |
+|---|---|
+| Two counters move one order | The later stage wins, whichever arrives first |
+| Both take the money for one order | Both payments are kept. The order goes to Needs review as paid too much, and the extra can be given back |
+| Cancelled on one, completed on the other | Needs review |
+| Both edit the items of one order | The first edit is used. The second is kept and shown to a manager |
+| Both change one product's price | The first is used. The manager picks "Keep the other" or "Use mine" |
+| Both add a product with the same name | Both are kept, the second as "Cola (2)" |
+| Stock added or counted on both | All movements add up. Below zero shows a warning |
+| Paid order changed, cancelled or refunded offline by the other counter | Refused with clear words until it is online |
+| A cashier's device sends a manager's change without approval | Refused by the cloud |
 
 ## Device setup and login test results
 
@@ -103,15 +120,14 @@ The second reviewer checked this part twice. The first check found 8 problems an
 
 ## Not built yet
 
-- Sync for order changes, cancelled orders, refunds, shifts, menu and stock. They are saved on this PC only. The app shows how many changes are kept only here.
 - Taking stock off when a dish is sold. It needs a recipe for each dish.
 - The encryption of the device login (Electron `safeStorage`) is built but has not run on Windows. The tests use a plain store on Linux.
 - The owner's cloud account (SEC-05). It waits for the hosting choice. Until then the restaurant is added with a command on the server.
 - Sending the counter's own login records (signed in, wrong PIN, locked) to the cloud. They are saved on the PC.
 - Replacing the login of a device without setting it up again (part of SEC-03). Today a device can be blocked and set up again with a new code.
 - PINs for the phone app. It needs a second kind of PIN hash, so staff must enter their PINs again when it is added.
-- Sync for anything except new orders, and the full download for a new device.
-- The manager's Needs review screen. The app shows the number of such orders, the sync status and a wrong clock.
+- A repair tool for an order that the cloud refused at its first sending. Such an order takes no more changes from the cloud.
+- A shift's money shown on another counter. Shifts go to the cloud, but a payment downloaded from another counter belongs to no shift on this PC.
 - The nightly check that compares PC and cloud totals (SYN-15), its alerts, and the 30-day clean-up of sent entries.
 - Printing. Print jobs are saved and the receipt and kitchen ticket can be seen on the screen, but nothing prints them.
 - Phone app, Windows installer, signing and automatic updates.
@@ -120,6 +136,12 @@ The second reviewer checked this part twice. The first check found 8 problems an
 - Encryption of the backup files. Anyone with the second disk can read the orders and names on it.
 - Discounts (SEC-15). The limit above which a manager must approve is not decided.
 - Tax calculation. It waits for the owner's answers in `docs/rules/13-tax.md`.
+
+## Known limits of sync
+
+- After the cloud is put back from an older copy, a change can arrive before its order. It then goes to Needs review.
+- The cloud trusts the counter when it says that a manager typed a PIN. It checks that the manager exists and has the right.
+- The cloud does not add up the closing money of a shift again (part of SYN-15).
 
 ## Not proven yet
 
@@ -134,11 +156,11 @@ The second reviewer checked this part twice. The first check found 8 problems an
 - An order with a total of zero is refused, because a paid order must have a payment. Free staff meals would need their own rule.
 - One order can have at most 100 different lines, so that every order fits in one sync request.
 - An order with a detail that the cloud would refuse, such as a name that is too long, is refused on the PC before it is saved. The screen limits what can be typed.
-- Additions to the design: a sign on every screen that opens the internet, sync and printer facts, a reason when an order is cancelled, deleted or refunded, a question before a shift is closed, a second typing of a new PIN, and a Save button for the receipt words.
+- Additions to the design: a sign on every screen that opens the internet, sync and printer facts, a reason when an order is cancelled, deleted or refunded, a question before a shift is closed, a second typing of a new PIN, a Save button for the receipt words, the Backups card and restore screens, the Needs review page and its red line on an order, and a warning when stock is below zero.
 - A product or a stock item is deleted without a question, and Undo puts it back.
 - A cashier can count stock and take cash out only with a manager's PIN.
 
 ## Next
 
-1. Sync for order changes, cancelled orders, refunds, shifts, menu and stock.
-2. Printing on the 80 mm printer, then the Windows installer.
+1. Printing on the 80 mm printer.
+2. The Windows installer.

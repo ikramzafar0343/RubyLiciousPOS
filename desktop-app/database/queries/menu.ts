@@ -52,12 +52,12 @@ function toMenuItem(row: MenuRow): MenuItem {
   return { ...row, sauces: JSON.parse(row.sauces) as string[], isOnSale: row.isOnSale === 1, prices };
 }
 
-export function isMenuNameUsed(database: SqliteDatabase, name: string, exceptId: string): boolean {
-  return (
-    database
-      .prepare('SELECT 1 FROM menu_items WHERE is_removed = 0 AND name = ? COLLATE NOCASE AND menu_item_id <> ?')
-      .get(name, exceptId) !== undefined
-  );
+/** The cloud's version of an item that this PC last read. 0 when the cloud has not told about it. */
+export function readMenuVersion(database: SqliteDatabase, menuItemId: string): number {
+  const row = database
+    .prepare('SELECT cloud_version AS version FROM menu_items WHERE menu_item_id = ?')
+    .get(menuItemId);
+  return (row as { version: number } | undefined)?.version ?? 0;
 }
 
 export function countMenuItems(database: SqliteDatabase): number {
@@ -67,13 +67,23 @@ export function countMenuItems(database: SqliteDatabase): number {
 
 /** Adds the item in front of the menu, or changes it in its place. Also brings back a removed item. */
 export function saveMenuItem(database: SqliteDatabase, item: MenuItem): void {
+  writeMenuItem(database, item, { isRemoved: false, cloudVersion: readMenuVersion(database, item.menuItemId) });
+}
+
+export function writeMenuItem(
+  database: SqliteDatabase,
+  item: MenuItem,
+  state: { readonly isRemoved: boolean; readonly cloudVersion: number },
+): void {
   database
     .prepare(
-      `INSERT INTO menu_items (menu_item_id, category, heading, name, picture, size_set, sauces, is_on_sale, position)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, (SELECT coalesce(min(position), 0) - 10 FROM menu_items))
+      `INSERT INTO menu_items (menu_item_id, category, heading, name, picture, size_set, sauces, is_on_sale,
+                               is_removed, cloud_version, position)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, (SELECT coalesce(min(position), 0) - 10 FROM menu_items))
        ON CONFLICT (menu_item_id) DO UPDATE SET
          category = excluded.category, heading = excluded.heading, name = excluded.name, picture = excluded.picture,
-         size_set = excluded.size_set, sauces = excluded.sauces, is_on_sale = excluded.is_on_sale, is_removed = 0`,
+         size_set = excluded.size_set, sauces = excluded.sauces, is_on_sale = excluded.is_on_sale,
+         is_removed = excluded.is_removed, cloud_version = excluded.cloud_version`,
     )
     .run(
       item.menuItemId,
@@ -84,6 +94,8 @@ export function saveMenuItem(database: SqliteDatabase, item: MenuItem): void {
       item.sizeSet,
       JSON.stringify(item.sauces),
       item.isOnSale ? 1 : 0,
+      state.isRemoved ? 1 : 0,
+      state.cloudVersion,
     );
   database.prepare('DELETE FROM menu_prices WHERE menu_item_id = ?').run(item.menuItemId);
   const savePrice = database.prepare(
@@ -100,7 +112,7 @@ export function removeMenuItem(database: SqliteDatabase, menuItemId: string): vo
 
 export function saveMenuPicture(database: SqliteDatabase, pictureId: string, image: Uint8Array, addedAt: string): void {
   database
-    .prepare('INSERT INTO menu_pictures (picture_id, image, added_at) VALUES (?, ?, ?)')
+    .prepare('INSERT INTO menu_pictures (picture_id, image, added_at) VALUES (?, ?, ?) ON CONFLICT DO NOTHING')
     .run(pictureId, image, addedAt);
 }
 

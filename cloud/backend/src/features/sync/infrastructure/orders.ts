@@ -1,7 +1,7 @@
 import type { StaffRole } from '@ruby/business-rules';
-import type { OrderCreatedPayload } from '@ruby/contracts';
+import type { OrderCreatedPayload, OrderLinePayload, PaymentPayload } from '@ruby/contracts';
 import type { PoolClient } from 'pg';
-import { isDataRefused } from '../../../platform/database.ts';
+import { insertActivity } from './activity.ts';
 
 export interface NewOrder {
   readonly mutationId: string;
@@ -23,32 +23,12 @@ export async function findStaffRoles(
   return new Map(result.rows.map((row) => [row.staff_id, row.role]));
 }
 
-/** Saves all these orders, or none of them and returns why the database refused. */
-export async function tryInsertOrders(
+/** Saves all these orders with one query for each table. Run it inside `trySave`. */
+export async function insertOrders(
   client: PoolClient,
   restaurantId: string,
   orders: readonly NewOrder[],
-): Promise<string | null> {
-  await client.query('SAVEPOINT new_orders');
-  try {
-    await insertOrders(client, restaurantId, orders);
-    await client.query('RELEASE SAVEPOINT new_orders');
-    return null;
-  } catch (error) {
-    if (!isDataRefused(error)) throw error;
-    await client.query('ROLLBACK TO SAVEPOINT new_orders');
-    return refusalReasons[error.constraint ?? ''] ?? 'databaseRefused';
-  }
-}
-
-const refusalReasons: Readonly<Record<string, string>> = {
-  orders_pkey: 'orderAlreadyExists',
-  orders_number_once: 'orderNumberAlreadyUsed',
-  order_lines_pkey: 'lineAlreadyExists',
-  payments_pkey: 'paymentAlreadyExists',
-};
-
-async function insertOrders(client: PoolClient, restaurantId: string, orders: readonly NewOrder[]): Promise<void> {
+): Promise<void> {
   const orderRows = orders.map(({ order, ...entry }) => ({ ...entry, ...order, ...order.totals }));
   await client.query(
     `INSERT INTO orders (restaurant_id, order_id, device_id, order_number, business_date, order_type, stage,
@@ -65,37 +45,74 @@ async function insertOrders(client: PoolClient, restaurantId: string, orders: re
     [restaurantId, JSON.stringify(orderRows)],
   );
 
-  const lineRows = orders.flatMap(({ orderId, order }) =>
-    order.lines.map((line, index) => ({ ...line, orderId, position: index + 1 })),
+  await insertOrderLines(
+    client,
+    restaurantId,
+    orders.map(({ orderId, order }) => ({ orderId, detailsVersion: 1, lines: order.lines })),
   );
-  await client.query(
-    `INSERT INTO order_lines (restaurant_id, line_id, order_id, position, menu_item_id, item_name, size_name,
-                              unit_price_paisa, quantity, discount_paisa, note)
-     SELECT $1, "lineId", "orderId", position, "menuItemId", "itemName", "sizeName",
-            "unitPricePaisa", quantity, "discountPaisa", note
-     FROM json_to_recordset($2::json) AS l (
-       "lineId" uuid, "orderId" uuid, position integer, "menuItemId" uuid, "itemName" text, "sizeName" text,
-       "unitPricePaisa" bigint, quantity integer, "discountPaisa" bigint, note text)`,
-    [restaurantId, JSON.stringify(lineRows)],
+  await insertPayments(
+    client,
+    restaurantId,
+    orders.flatMap(({ order, ...entry }) =>
+      order.payment ? [{ ...entry, ...order.payment, shiftId: order.shiftId ?? null }] : [],
+    ),
   );
+  await insertActivity(
+    client,
+    restaurantId,
+    orders.map((order) => ({ ...order, recordId: order.orderId, action: 'orderCreated' })),
+  );
+}
 
-  const paymentRows = orders.flatMap(({ order, ...entry }) => (order.payment ? [{ ...entry, ...order.payment }] : []));
+export interface NewPayment extends PaymentPayload {
+  readonly orderId: string;
+  readonly deviceId: string;
+  readonly staffId: string;
+  readonly occurredAt: string;
+  readonly shiftId: string | null;
+}
+
+export async function insertPayments(
+  client: PoolClient,
+  restaurantId: string,
+  rows: readonly NewPayment[],
+): Promise<void> {
+  if (rows.length === 0) return;
   await client.query(
     `INSERT INTO payments (restaurant_id, payment_id, order_id, device_id, method, amount_paisa, tendered_paisa,
-                           reference, taken_by, taken_at)
+                           reference, taken_by, taken_at, shift_id)
      SELECT $1, "paymentId", "orderId", "deviceId", method, "amountPaisa", "tenderedPaisa",
-            reference, "staffId", "occurredAt"
+            reference, "staffId", "occurredAt", "shiftId"
      FROM json_to_recordset($2::json) AS p (
        "paymentId" uuid, "orderId" uuid, "deviceId" uuid, method text, "amountPaisa" bigint, "tenderedPaisa" bigint,
-       reference text, "staffId" uuid, "occurredAt" timestamptz)`,
-    [restaurantId, JSON.stringify(paymentRows)],
+       reference text, "staffId" uuid, "occurredAt" timestamptz, "shiftId" uuid)`,
+    [restaurantId, JSON.stringify(rows)],
   );
+}
 
+export interface OrderLines {
+  readonly orderId: string;
+  /** The version of the order that these lines belong to. Older lines stay. */
+  readonly detailsVersion: number;
+  readonly lines: readonly OrderLinePayload[];
+}
+
+export async function insertOrderLines(
+  client: PoolClient,
+  restaurantId: string,
+  orders: readonly OrderLines[],
+): Promise<void> {
+  const lineRows = orders.flatMap(({ orderId, detailsVersion, lines }) =>
+    lines.map((line, index) => ({ ...line, orderId, detailsVersion, position: index + 1 })),
+  );
   await client.query(
-    `INSERT INTO activity_log (restaurant_id, mutation_id, action, record_id, staff_id, device_id, happened_at)
-     SELECT $1, "mutationId", 'orderCreated', "orderId", "staffId", "deviceId", "occurredAt"
-     FROM json_to_recordset($2::json) AS a (
-       "mutationId" uuid, "orderId" uuid, "staffId" uuid, "deviceId" uuid, "occurredAt" timestamptz)`,
-    [restaurantId, JSON.stringify(orders)],
+    `INSERT INTO order_lines (restaurant_id, line_id, order_id, details_version, position, menu_item_id, item_name, size_name,
+                              unit_price_paisa, quantity, discount_paisa, note)
+     SELECT $1, "lineId", "orderId", "detailsVersion", position, "menuItemId", "itemName", "sizeName",
+            "unitPricePaisa", quantity, "discountPaisa", note
+     FROM json_to_recordset($2::json) AS l (
+       "lineId" uuid, "orderId" uuid, "detailsVersion" integer, position integer, "menuItemId" uuid, "itemName" text, "sizeName" text,
+       "unitPricePaisa" bigint, quantity integer, "discountPaisa" bigint, note text)`,
+    [restaurantId, JSON.stringify(lineRows)],
   );
 }

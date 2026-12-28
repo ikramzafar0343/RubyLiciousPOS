@@ -55,6 +55,7 @@ const orderChange = Type.Object(
     payment: orNull(paymentSchema),
     refund: orNull(Type.Object({ refundId: uuid, amountPaisa: paisa }, closed)),
     isDeleted: Type.Boolean(),
+    isReviewed: Type.Boolean(),
     reason: textOrNull(100),
   },
   closed,
@@ -129,6 +130,9 @@ export const actionInputs = {
     closed,
   ),
   changeOrder: Type.Object({ change: orderChange, manager }, closed),
+  readReview: nothing,
+  /** For an edit that lost to another counter, or for work that the cloud did not take. */
+  settleReview: Type.Object({ mutationId: uuid, isMineUsed: Type.Boolean() }, closed),
   readStock: nothing,
   saveStock: Type.Object({ item: stockItem, manager }, closed),
   moveStock: Type.Object(

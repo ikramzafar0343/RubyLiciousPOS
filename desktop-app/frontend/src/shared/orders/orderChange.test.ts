@@ -36,6 +36,8 @@ const unpaid: OrderView = {
   version: 3,
   editedAt: null,
   isFromHere: true,
+  reviewReason: null,
+  cloudVersion: 1,
   isWaitingToSync: false,
   lines: [
     {

@@ -16,13 +16,16 @@ interface Step {
   readonly run: () => void;
 }
 
+/** Without internet only the counter that made an order may edit it. Another one can still move it and take cash. */
+export const canEdit = (order: OrderView, isOnline: boolean): boolean => order.isFromHere || isOnline;
+
 /** The next step of an open order, and a second step when there is one. */
-export function stepsOf(order: OrderView, { actions, onOpen }: OrderButtons): readonly Step[] {
-  if (!order.isFromHere) return [];
+export function stepsOf(order: OrderView, isOnline: boolean, { actions, onOpen }: OrderButtons): readonly Step[] {
   const isPaid = order.keptPaisa >= order.totalPaisa;
   const takeCash = { label: 'Take cash', run: () => actions.openInSale(order) };
   switch (order.stage) {
     case 'held':
+      if (!canEdit(order, isOnline)) return [];
       return [
         { label: 'Resume', run: () => actions.openInSale(order) },
         { label: 'Cancel order', run: () => onOpen({ kind: 'cancel', order }) },

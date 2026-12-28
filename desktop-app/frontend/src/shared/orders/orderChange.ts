@@ -21,6 +21,7 @@ export function unchanged(order: OrderView): OrderChangeRequest {
     payment: null,
     refund: null,
     isDeleted: false,
+    isReviewed: false,
     reason: null,
   };
 }
@@ -33,6 +34,19 @@ export const cancelling = (order: OrderView, reason: string): OrderChangeRequest
   ...unchanged(order),
   stage: 'cancelled',
   refund: refundOf(order.keptPaisa),
+  reason,
+});
+
+/** A manager looked at an order in "Needs review" and found it right. */
+export const accepting = (order: OrderView): OrderChangeRequest => ({ ...unchanged(order), isReviewed: true });
+
+/** Money above the total, or all money of a cancelled order. */
+export const extraMoney = (order: OrderView): Paisa =>
+  toPaisa(Math.max(0, order.keptPaisa - (order.stage === 'cancelled' ? 0 : order.totalPaisa)));
+
+export const givingBackExtra = (order: OrderView, reason: string): OrderChangeRequest => ({
+  ...unchanged(order),
+  refund: refundOf(extraMoney(order)),
   reason,
 });
 

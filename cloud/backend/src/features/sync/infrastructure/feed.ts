@@ -50,14 +50,12 @@ export interface FeedPage {
   readonly hasMore: boolean;
 }
 
-/** The next changes after a place that this reader has already read. */
+/** The next facts after a place that this reader has already read. */
 export async function readFeedPage(client: PoolClient, after: number, mark: string, limit: number): Promise<FeedPage> {
   const result = await client.query<Omit<SyncChange, 'position'> & { position: string; mark: string }>(
-    `SELECT f.position, f.mark, e.entry, json_build_object('name', s.name, 'role', s.role) AS staff
+    `SELECT f.position, f.mark, f.mutation_id AS "mutationId", e.kind, e.record_id AS "recordId"
      FROM sync_feed f
      JOIN sync_entries e ON e.restaurant_id = f.restaurant_id AND e.mutation_id = f.mutation_id
-     JOIN activity_log a ON a.restaurant_id = f.restaurant_id AND a.mutation_id = f.mutation_id
-     JOIN staff s ON s.restaurant_id = a.restaurant_id AND s.staff_id = a.staff_id
      WHERE f.position > $1
      ORDER BY f.position LIMIT $2`,
     [after, limit + 1],
@@ -65,7 +63,12 @@ export async function readFeedPage(client: PoolClient, after: number, mark: stri
   const page = result.rows.slice(0, limit);
   const last = page.at(-1);
   return {
-    changes: page.map(({ position, entry, staff }) => ({ position: toSafeNumber(position), entry, staff })),
+    changes: page.map(({ position, mutationId, kind, recordId }) => ({
+      position: toSafeNumber(position),
+      mutationId,
+      kind,
+      recordId,
+    })),
     nextPosition: last ? toSafeNumber(last.position) : after,
     nextMark: last?.mark ?? mark,
     hasMore: result.rows.length > limit,

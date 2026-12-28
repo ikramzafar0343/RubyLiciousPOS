@@ -1,9 +1,8 @@
 import type { OrderStage, OrderTotals, Paisa } from '@ruby/business-rules';
-import type { OrderLinePayload, OrderType } from '@ruby/contracts';
+import type { OrderChangeKind, OrderLinePayload, OrderSnapshot, OrderType } from '@ruby/contracts';
 import type { SqliteDatabase } from '../connection/sqliteDatabase.ts';
 import { insertOrderLine } from './orders.ts';
-
-export type OrderChangeKind = 'stageMoved' | 'edited' | 'paid' | 'deleted';
+import { markLookedAt } from './review.ts';
 
 export interface NewOrderChange {
   readonly changeId: string;
@@ -50,11 +49,6 @@ export function insertOrderChange(database: SqliteDatabase, change: NewOrderChan
       JSON.stringify(change.after),
       change.changedAt,
     );
-}
-
-/** Changes made on this PC. The cloud cannot receive them yet, so the screen says how many there are. */
-export function countOrderChanges(database: SqliteDatabase): number {
-  return (database.prepare('SELECT count(*) AS total FROM order_changes').get() as { total: number }).total;
 }
 
 export interface OrderUpdate {
@@ -128,6 +122,26 @@ export function insertRefund(database: SqliteDatabase, refund: NewRefund): void 
       refund.staffId,
       refund.givenAt,
     );
+}
+
+/** A refund given on another device. It belongs to no shift and no change here. */
+export function insertDownloadedRefund(
+  database: SqliteDatabase,
+  orderId: string,
+  refund: OrderSnapshot['refunds'][number],
+): void {
+  database
+    .prepare(
+      `INSERT INTO refunds (refund_id, order_id, change_id, method, amount_paisa, shift_id, given_by, given_at)
+       VALUES (?, ?, NULL, 'cash', ?, NULL, ?, ?)`,
+    )
+    .run(refund.refundId, orderId, refund.amountPaisa, refund.givenBy, refund.givenAt);
+}
+
+/** A manager looked at the order and found it right. */
+export function acceptReview(database: SqliteDatabase, orderId: string, lookedAt: string): void {
+  database.prepare('UPDATE orders SET review_reason = NULL WHERE order_id = ?').run(orderId);
+  markLookedAt(database, orderId, lookedAt);
 }
 
 export interface NewApproval {

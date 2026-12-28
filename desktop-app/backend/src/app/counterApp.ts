@@ -1,7 +1,6 @@
 import { businessDate, RuleError } from '@ruby/business-rules';
 import {
   countOpenOrders,
-  countOrderChanges,
   countWaitingPrintJobs,
   findOpenShift,
   isDeviceSetUp,
@@ -105,6 +104,11 @@ export class CounterApp {
     if (isDeviceSetUp(this.database)) await this.backups?.makeIfNoneToday();
   }
 
+  /** True when the last sync worked. Another counter's order may be edited only then (SYN-16). */
+  isOnline(): boolean {
+    return connectionOf(this.worker?.lastResult() ?? null) === 'online';
+  }
+
   /** Call after saving something the cloud must have. */
   wakeSync(): void {
     this.worker?.wake();
@@ -141,7 +145,7 @@ export class CounterApp {
         problem: last && last.kind !== 'upToDate' ? last.code : null,
         waiting: sync.waiting,
         needsReview: sync.needsReview,
-        onlyHere: countOrderChanges(database),
+        feedPosition: sync.feedPosition,
         lastSuccessAt: sync.lastSuccessAt,
         clockDifferenceSeconds: sync.clockDifferenceSeconds,
       },

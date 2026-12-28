@@ -1,17 +1,19 @@
 import {
   changesResponseSchema,
   feedMarkPattern,
+  pictureResponseSchema,
   problemSchema,
   sendEntriesRequestSchema,
   sendEntriesResponseSchema,
   syncPaths,
+  uuid,
   type SendEntriesRequest,
 } from '@ruby/contracts';
 import type { FastifyInstance } from 'fastify';
 import type { Pool } from 'pg';
 import { noQuery } from '../../../platform/noQuery.ts';
 import type { Admission, RequestLimits } from '../../devices/admitDevice.ts';
-import { listChanges } from '../application/listChanges.ts';
+import { listChanges, readPicture } from '../application/listChanges.ts';
 import { receiveEntries } from '../application/receiveEntries.ts';
 
 const changesQuerySchema = {
@@ -56,5 +58,19 @@ export function registerSyncRoutes(
       const { after, mark, limit } = request.query;
       return listChanges(pool, deviceOf(request), { position: Number(after), mark }, Number(limit));
     },
+  );
+
+  app.get<{ Params: { pictureId: string } }>(
+    `${syncPaths.pictures}/:pictureId`,
+    {
+      onRequest: admit('read', limits.readsPerDevice),
+      handlerTimeout: 3_000,
+      schema: {
+        querystring: noQuery,
+        params: { type: 'object', required: ['pictureId'], properties: { pictureId: uuid } },
+        response: { 200: pictureResponseSchema, default: problemSchema },
+      },
+    },
+    (request) => readPicture(pool, deviceOf(request), request.params.pictureId),
   );
 }

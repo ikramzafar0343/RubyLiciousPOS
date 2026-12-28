@@ -8,7 +8,7 @@ import {
   RuleError,
   type Paisa,
 } from '@ruby/business-rules';
-import { syncSchemaVersion, type OrderCreatedPayload, type SyncEntry } from '@ruby/contracts';
+import type { OrderCreatedPayload } from '@ruby/contracts';
 import {
   findActiveStaff,
   findOpenShift,
@@ -18,16 +18,14 @@ import {
   insertOrderLine,
   insertPayment,
   insertPrintJob,
-  insertSyncEntry,
   inTransaction,
   readDevice,
   readPrinterChoices,
   takeOrderNumber,
-  takeSyncSequence,
   type PrintDocument,
   type SqliteDatabase,
 } from '@ruby/desktop-database';
-import { checkEntry } from './checkEntry.ts';
+import { addToOutbox } from '../outbox/addToOutbox.ts';
 import { checkNewOrder, checksumOf, type NewOrderRequest } from './newOrderRequest.ts';
 
 export interface SaveOrderResult {
@@ -64,6 +62,7 @@ export function saveNewOrder(
     const device = readDevice(database);
     const createdAt = now.toISOString();
     const orderDate = businessDate(now, device.dayEndMinutes);
+    const shiftId = request.payment ? (findOpenShift(database)?.shiftId ?? null) : null;
     const payload: OrderCreatedPayload = {
       orderNumber: formatOrderNumber(device.numberSeries, takeOrderNumber(database, device.numberSeries, orderDate)),
       businessDate: orderDate,
@@ -76,21 +75,11 @@ export function saveNewOrder(
       lines: request.lines,
       totals,
       payment: request.payment,
+      shiftId,
     };
 
-    const entry: SyncEntry = {
-      mutationId: createUuidV7(now),
-      deviceId: device.deviceId,
-      sequence: takeSyncSequence(database),
-      schemaVersion: syncSchemaVersion,
-      kind: 'orderCreated',
-      recordId: request.orderId,
-      staffId,
-      occurredAt: createdAt,
-      payload,
-    };
-    checkEntry(entry);
-
+    // First, because it checks every detail with plain words.
+    addToOutbox(database, { kind: 'orderCreated', recordId: request.orderId, staffId, payload }, now);
     insertOrder(database, {
       ...payload,
       orderId: request.orderId,
@@ -101,7 +90,6 @@ export function saveNewOrder(
     });
     request.lines.forEach((line, index) => insertOrderLine(database, request.orderId, index + 1, line));
     if (request.payment) {
-      const shiftId = findOpenShift(database)?.shiftId ?? null;
       insertPayment(database, request.orderId, request.payment, staffId, createdAt, shiftId);
     }
     insertActivity(database, {
@@ -115,7 +103,6 @@ export function saveNewOrder(
     for (const document of documentsFor(database, request, totals.totalPaisa)) {
       insertPrintJob(database, { printJobId: createUuidV7(now), orderId: request.orderId, document, createdAt });
     }
-    insertSyncEntry(database, entry);
     return { orderNumber: payload.orderNumber, totalPaisa: totals.totalPaisa, alreadySaved: false };
   });
 }

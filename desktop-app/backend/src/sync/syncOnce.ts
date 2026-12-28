@@ -8,20 +8,25 @@ import {
   type SyncEntry,
 } from '@ruby/contracts';
 import {
-  addDownloadedOrder,
+  addPeople,
+  applyMenuItems,
+  applyOrder,
   applyStaffList,
+  applyStock,
   confirmEntry,
   inTransaction,
-  isOwnEntry,
+  hasUnsentEntry,
   readDevice,
   readEntriesFrom,
   readFeedPlace,
   readLastSequence,
+  readMissingPictures,
   readPreviousDevices,
   readStaffVersion,
   readWaitingEntries,
   saveClockDifference,
   saveFeedPlace,
+  saveMenuPicture,
   saveSyncSuccess,
   type SqliteDatabase,
 } from '@ruby/desktop-database';
@@ -32,7 +37,7 @@ export type SyncResult =
   | { readonly kind: 'refused' | 'unknown'; readonly code: string; readonly retryAfterSeconds: number };
 
 /** The part of the cloud that sync uses. */
-export type SyncCloud = Pick<CloudClient, 'sendEntries' | 'readChanges' | 'readStaff'>;
+export type SyncCloud = Pick<CloudClient, 'sendEntries' | 'readChanges' | 'readPicture' | 'readStaff'>;
 
 export interface SyncJob {
   readonly database: SqliteDatabase;
@@ -134,33 +139,41 @@ function isAskingForEarlier(
   );
 }
 
+const mostRereads = 10;
+
 /** Reads the feed in pages. Each page and the new position are saved together. */
 async function readNewChanges(job: SyncJob): Promise<SyncResult> {
   const { database, cloud, signal, batchSize } = job;
   const { deviceId } = readDevice(database);
   let resent = false;
+  let rereads = 0;
   for (;;) {
     const place = readFeedPlace(database);
     const answer = await cloud.readChanges(place, batchSize(), signal);
     if (answer.kind !== 'ok') {
       if (answer.kind !== 'refused' || answer.code !== 'feedChanged' || place.position === 0) return toResult(answer);
-      // The cloud was restored from a backup. Reading again from the start is safe: known orders are kept.
+      // The cloud was restored from a backup. Reading again from the start is safe: nothing is added twice.
       saveFeedPlace(database, { position: 0, mark: '' });
       const sent = await checkPreviousDevices(job);
       if (sent.kind !== 'upToDate') return sent;
       continue;
     }
     if (answer.body.nextPosition < place.position) return unknown('answerGoesBackwards');
-    applyChanges(database, answer.body);
-    if (answer.body.nextPosition > place.position) job.onProgress?.();
-
-    const [missing] = readEntriesFrom(database, deviceId, answer.body.confirmedSequence + 1, 1);
-    if (missing && !resent) {
-      resent = true;
-      const sent = await sendWaiting(job, deviceId, missing.sequence);
+    // The page shows records without the newest work of this PC. That work goes first, and the page is read again.
+    const missing: SyncEntry | undefined = readEntriesFrom(database, deviceId, answer.body.confirmedSequence + 1, 1)[0];
+    const resendFrom: number | null = missing && !resent ? missing.sequence : null;
+    if (resendFrom !== null || isWorkWaiting(database, answer.body)) {
+      if (rereads >= mostRereads) return unknown('tooManyChanges');
+      rereads += 1;
+      resent ||= resendFrom !== null;
+      const sent = await (resendFrom === null ? sendEverything(job) : sendWaiting(job, deviceId, resendFrom));
       if (sent.kind !== 'upToDate') return sent;
+      continue;
     }
-    if (!answer.body.hasMore) return readStaffIfNew(job, answer.body.staffVersion);
+    applyChanges(database, answer.body);
+    rereads = 0;
+    if (answer.body.nextPosition > place.position) job.onProgress?.();
+    if (!answer.body.hasMore) return readTheRest(job, answer.body.staffVersion);
     if (answer.body.nextPosition === place.position) return unknown('answerDoesNotMove');
   }
 }
@@ -175,6 +188,24 @@ async function checkPreviousDevices(job: SyncJob): Promise<SyncResult> {
   return { kind: 'upToDate' };
 }
 
+async function readTheRest(job: SyncJob, staffVersion: string): Promise<SyncResult> {
+  const staff = await readStaffIfNew(job, staffVersion);
+  return staff.kind === 'upToDate' ? readPictures(job) : staff;
+}
+
+/** Photos that another device added to the menu. */
+async function readPictures({ database, cloud, signal }: SyncJob): Promise<SyncResult> {
+  for (const pictureId of readMissingPictures(database)) {
+    const answer = await cloud.readPicture(pictureId, signal);
+    if (answer.kind === 'ok') {
+      saveMenuPicture(database, pictureId, Buffer.from(answer.body.image, 'base64'), new Date().toISOString());
+    } else if (answer.kind !== 'refused' || answer.code !== 'pictureUnknown') {
+      return toResult(answer);
+    }
+  }
+  return { kind: 'upToDate' };
+}
+
 async function readStaffIfNew(job: SyncJob, staffVersion: string): Promise<SyncResult> {
   if (staffVersion === readStaffVersion(job.database)) return { kind: 'upToDate' };
   const answer = await job.cloud.readStaff(job.signal);
@@ -183,13 +214,21 @@ async function readStaffIfNew(job: SyncJob, staffVersion: string): Promise<SyncR
   return { kind: 'upToDate' };
 }
 
+const isWorkWaiting = (database: SqliteDatabase, page: ChangesResponse): boolean =>
+  hasUnsentEntry(database, [
+    ...page.orders.map((order) => order.orderId),
+    ...page.menuItems.map((item) => item.menuItemId),
+    ...page.stockItems.map((item) => item.stockItemId),
+  ]);
+
 function applyChanges(database: SqliteDatabase, page: ChangesResponse): void {
   inTransaction(database, () => {
-    for (const change of page.changes) {
-      if (isOwnEntry(database, change.entry.mutationId)) continue;
-      const checksum = createHash('sha256').update(canonicalJson(change.entry)).digest('hex');
-      addDownloadedOrder(database, change, checksum);
+    addPeople(database, page.people);
+    for (const order of page.orders) {
+      applyOrder(database, order, createHash('sha256').update(canonicalJson(order)).digest('hex'));
     }
+    applyMenuItems(database, page.menuItems);
+    applyStock(database, page.stockItems, page.stockMovements);
     saveFeedPlace(database, { position: page.nextPosition, mark: page.nextMark });
   });
 }

@@ -30,9 +30,7 @@ export {
   type StaffLogin,
 } from './queries/staff.ts';
 export {
-  addDownloadedOrder,
   confirmEntry,
-  isOwnEntry,
   readEntriesFrom,
   readFeedPlace,
   readLastSequence,
@@ -47,10 +45,10 @@ export {
 export {
   countMenuItems,
   findMenuItem,
-  isMenuNameUsed,
   maximumMenuItems,
   readMenu,
   readMenuPicture,
+  readMenuVersion,
   removeMenuItem,
   saveMenuItem,
   saveMenuPicture,
@@ -62,6 +60,7 @@ export {
   findOrder,
   readFinishedOrders,
   readOpenOrders,
+  readOrdersInReview,
   searchOrders,
   type OrderPlace,
   type OrderSearch,
@@ -69,7 +68,7 @@ export {
   type StageCount,
 } from './queries/orderReading.ts';
 export {
-  countOrderChanges,
+  acceptReview,
   findOrderChange,
   insertApproval,
   insertOrderChange,
@@ -77,7 +76,6 @@ export {
   replaceOrderLines,
   updateOrder,
   type NewApproval,
-  type OrderChangeKind,
 } from './queries/orderChanges.ts';
 export {
   closeShift,
@@ -92,9 +90,9 @@ export {
 export {
   findStockItem,
   insertStockMovement,
-  isStockNameUsed,
   maximumStockItems,
   readStock,
+  readStockVersion,
   removeStockItem,
   saveStockItem,
   type StockItem,
@@ -112,6 +110,16 @@ export {
   type PrinterConnection,
   type ReceiptWords,
 } from './queries/settings.ts';
+export { isRefusedByCloud, markLookedAt, readRefusedEntries, type RefusedEntry } from './queries/review.ts';
+export { isNameUsed } from './queries/names.ts';
+export {
+  addPeople,
+  applyMenuItems,
+  applyOrder,
+  applyStock,
+  hasUnsentEntry,
+  readMissingPictures,
+} from './queries/snapshots.ts';
 export {
   readActivity,
   readCashByType,

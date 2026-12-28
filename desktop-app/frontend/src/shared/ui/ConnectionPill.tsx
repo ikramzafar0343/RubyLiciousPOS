@@ -8,7 +8,7 @@ import { dayOf, timeOf } from '@/shared/format/dates';
 import { countText } from '@/shared/format/text';
 import styles from './ConnectionPill.module.css';
 
-/** Always shows if the cloud can be reached and how many orders wait for it (UI-12). */
+/** Always shows if the cloud can be reached and how much waits for it (UI-12). */
 export function ConnectionPill(): ReactElement {
   const { sync } = useStatus();
   const [isOpen, setIsOpen] = useState(false);
@@ -42,9 +42,8 @@ export function SyncFacts(): ReactElement {
   const { sync, waitingToPrint } = useStatus();
   const facts: ReadonlyArray<readonly [string, string]> = [
     ['Internet', connectionText(sync.connection)],
-    ['New orders waiting to sync', String(sync.waiting)],
+    ['Changes waiting to sync', String(sync.waiting)],
     ['Last synced', sync.lastSuccessAt === null ? 'Not yet' : lastSynced(sync.lastSuccessAt)],
-    ['Changes kept only on this PC', String(sync.onlyHere)],
     ['Printer', 'Not connected yet'],
     ['Waiting to print', countText(waitingToPrint, 'paper', 'papers')],
   ];
@@ -62,7 +61,8 @@ export function SyncFacts(): ReactElement {
       </dl>
       {sync.needsReview > 0 && (
         <p role="alert" className={styles['alert']}>
-          {countText(sync.needsReview, 'order needs', 'orders need')} a check in the cloud. Tell your support person.
+          {countText(sync.needsReview, 'thing needs', 'things need')} a check. A manager can open Settings, Needs
+          review.
         </p>
       )}
       {isNew && (
@@ -76,8 +76,8 @@ export function SyncFacts(): ReactElement {
         </p>
       )}
       <p className={styles['help']}>
-        Every order is saved on this PC first. Later changes, shifts, products and stock stay on this PC until the cloud
-        can receive them.
+        Everything is saved on this PC first. Orders, shifts, products and stock are then sent to the cloud and to the
+        other counters.
       </p>
     </div>
   );

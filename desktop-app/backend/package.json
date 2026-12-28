@@ -7,6 +7,7 @@
     ".": "./index.ts",
     "./bridge": "./src/bridge/index.ts",
     "./test-support": "./test-support/orderFixtures.ts",
+    "./test-support/actions": "./test-support/actions.ts",
     "./test-support/keeper": "./test-support/testKeeper.ts"
   },
   "scripts": {

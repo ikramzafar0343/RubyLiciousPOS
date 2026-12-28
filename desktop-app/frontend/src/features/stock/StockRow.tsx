@@ -20,7 +20,7 @@ export function StockRow({ item, isBusy, onMove, onEdit }: StockRowProps): React
   const level = stockLevel(amount, reorderBelow);
   const step = (reorderBelow >= largeStepFrom ? 10 : 1) * stockUnit;
   // A full bar is four times the amount at which to buy more.
-  const share = Math.min(1, amount / Math.max(stockUnit, reorderBelow) / 4);
+  const share = Math.min(1, Math.max(0, amount) / Math.max(stockUnit, reorderBelow) / 4);
   return (
     <li className={styles['row']}>
       <div className={styles['words']}>
@@ -28,6 +28,7 @@ export function StockRow({ item, isBusy, onMove, onEdit }: StockRowProps): React
         <p className={styles['reorder']}>
           Reorder below {formatStockAmount(reorderBelow)} {unit}
         </p>
+        {amount < 0 && <p className={styles['warning']}>Below zero. Count it and correct the amount</p>}
       </div>
       <div aria-hidden="true" className={styles['bar']}>
         <div className={classNames(styles['fill'], styles[level])} style={{ transform: `scaleX(${share})` }} />

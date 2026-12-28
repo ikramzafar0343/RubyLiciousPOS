@@ -29,6 +29,8 @@ const names: Readonly<Record<ActionName, true>> = {
   readOrder: true,
   searchOrders: true,
   changeOrder: true,
+  readReview: true,
+  settleReview: true,
   readStock: true,
   saveStock: true,
   moveStock: true,

@@ -1,4 +1,5 @@
 import { RuleError } from '@ruby/business-rules';
+import { maximumPictureBytes } from '@ruby/contracts';
 import { DatabaseError } from '@ruby/desktop-database';
 import { Ajv, type ValidateFunction } from 'ajv';
 import type { ActionAnswer, ActionInput, ActionName, ActionResults } from '../bridge/index.ts';
@@ -13,7 +14,6 @@ const validators = new Map<ActionName, ValidateFunction>(
   actionNames.map((name) => [name, ajv.compile(actionInputs[name])]),
 );
 const maximumCartBytes = 200_000;
-const maximumPictureBytes = 40 * 1024;
 
 /** Runs one request of the screen. It never throws: every failure has a code and plain words. */
 export async function runAction<Name extends ActionName>(

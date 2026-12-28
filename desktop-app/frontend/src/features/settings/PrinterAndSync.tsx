@@ -63,7 +63,7 @@ export function PrinterAndSync({ saved, onSaved }: PrinterAndSyncProps): ReactEl
       </Card>
       <Card title="Internet and sync" width="half">
         <p className={styles['queue']}>
-          <b className={styles['number']}>{sync.waiting}</b> {sync.waiting === 1 ? 'order' : 'orders'} waiting to sync
+          <b className={styles['number']}>{sync.waiting}</b> {sync.waiting === 1 ? 'change' : 'changes'} waiting to sync
         </p>
         <SyncFacts />
       </Card>

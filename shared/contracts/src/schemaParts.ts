@@ -13,6 +13,7 @@ export type DeepReadonly<Value> = unknown extends Value
 export const closed = { additionalProperties: false } as const;
 
 export const uuid = Type.String({ pattern: uuidPattern.source });
+export const uuidOrNull = Type.Unsafe<string | null>({ type: ['string', 'null'], pattern: uuidPattern.source });
 export const utcTime = Type.String({ pattern: '^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$' });
 export const dayDate = Type.String({ pattern: '^\\d{4}-\\d{2}-\\d{2}$' });
 export const paisa = Type.Unsafe<Paisa>(Type.Integer({ minimum: 0, maximum: Number.MAX_SAFE_INTEGER }));
@@ -30,3 +31,6 @@ export const textOrNull = (maxLength: number) =>
   Type.Unsafe<string | null>({ type: ['string', 'null'], minLength: 1, maxLength, pattern: storable });
 export const oneOf = <const Values extends readonly string[]>(values: Values) =>
   Type.Unsafe<Values[number]>({ type: 'string', enum: [...values] });
+
+/** A manager's yes for one action. The manager typed a PIN on the device. Null when no manager was needed. */
+export const approvalSchema = Type.Union([Type.Object({ approvalId: uuid, approvedBy: uuid }, closed), Type.Null()]);

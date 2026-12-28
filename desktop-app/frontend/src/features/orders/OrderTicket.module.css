@@ -68,6 +68,13 @@
   font-weight: 600;
 }
 
+.review {
+  margin-top: 6px;
+  color: var(--danger);
+  font-size: 13px;
+  font-weight: 700;
+}
+
 .steps {
   display: flex;
   gap: 8px;

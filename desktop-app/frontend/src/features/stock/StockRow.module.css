@@ -30,6 +30,12 @@
   font-size: 13px;
 }
 
+.warning {
+  color: var(--danger);
+  font-size: 13px;
+  font-weight: 700;
+}
+
 .bar {
   flex: 2 1 220px;
   height: 10px;

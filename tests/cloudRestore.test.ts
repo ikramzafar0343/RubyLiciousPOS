@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
+import { rupees } from '@ruby/business-rules';
 import { afterEach, beforeEach, test } from 'vitest';
 import { assertCloudHasExactly } from './support/checks.ts';
 import { roomyLimits, Shop, type Counter } from './support/shop.ts';
+import { cash, cashier, change, read, TwoCounters } from './support/twoCounters.ts';
 
 let shop: Shop;
 let counter: Counter;
@@ -16,6 +18,7 @@ async function restoreCloudTo(kept: number): Promise<void> {
   const lost = `(SELECT e.record_id FROM sync_entries e JOIN sync_feed f USING (mutation_id) WHERE f.position > ${kept})`;
   await shop.cloud.rows(`CREATE TABLE lost AS SELECT record_id FROM ${lost} AS l`);
   for (const sql of [
+    'DELETE FROM refunds WHERE order_id IN (SELECT record_id FROM lost)',
     'DELETE FROM payments WHERE order_id IN (SELECT record_id FROM lost)',
     'DELETE FROM order_lines WHERE order_id IN (SELECT record_id FROM lost)',
     'DELETE FROM activity_log WHERE record_id IN (SELECT record_id FROM lost)',
@@ -63,4 +66,25 @@ test('after a cloud restore, a counter still gets every order, even if new sales
   assert.equal(await shop.cloud.count('orders'), 35);
   assert.equal(reader.rows(orders).length, 35);
   assert.deepEqual(reader.rows(orders), counter.rows(orders));
+});
+
+test('changes to a lost order are sent again after the order itself', async () => {
+  const two = await TwoCounters.open();
+  await shop.close();
+  ({ shop, first: counter } = two);
+  const kept = await shop.cloud.count('sync_feed');
+  const orderId = await two.sharedOrder({ payment: null });
+  change(counter, orderId, { lines: read(counter, orderId).lines.slice(0, 1) }, cashier);
+  change(counter, orderId, { payment: cash(1_100) }, cashier);
+  await two.syncAll();
+  await restoreCloudTo(kept);
+  assert.equal(await shop.cloud.count('payments'), 0);
+
+  await two.syncAll();
+  for (const each of [two.first, two.second]) {
+    const { totalPaisa, keptPaisa, reviewReason, lines } = read(each, orderId);
+    assert.deepEqual([totalPaisa, keptPaisa, reviewReason, lines.length], [rupees(1_100), rupees(1_100), null, 1]);
+  }
+  assert.equal(await shop.cloud.count('payments'), 1);
+  assert.equal(await shop.cloud.count('orders'), 1);
 });

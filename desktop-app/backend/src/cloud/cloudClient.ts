@@ -3,6 +3,7 @@ import {
   changesResponseSchema,
   deviceListSchema,
   devicePaths,
+  pictureResponseSchema,
   problemSchema,
   sendEntriesResponseSchema,
   setupCodeResponseSchema,
@@ -15,6 +16,7 @@ import {
   type BlockResponse,
   type ChangesResponse,
   type DeviceList,
+  type PictureResponse,
   type Problem,
   type RestoredDevice,
   type SendEntriesRequest,
@@ -47,6 +49,7 @@ export type CloudAnswer<Body> =
 export interface CloudClient {
   sendEntries(request: SendEntriesRequest, signal: AbortSignal): Promise<CloudAnswer<SendEntriesResponse>>;
   readChanges(after: FeedPlace, limit: number, signal: AbortSignal): Promise<CloudAnswer<ChangesResponse>>;
+  readPicture(pictureId: string, signal: AbortSignal): Promise<CloudAnswer<PictureResponse>>;
   readStaff(signal: AbortSignal): Promise<CloudAnswer<StaffList>>;
   changeStaff(request: StaffChangeRequest, signal: AbortSignal): Promise<CloudAnswer<StaffChangeResponse>>;
   makeSetupCode(request: SetupCodeRequest, signal: AbortSignal): Promise<CloudAnswer<SetupCodeResponse>>;
@@ -62,6 +65,7 @@ const temporaryStatuses = new Set([408, 425, 429]);
 const ajv = new Ajv({ allowUnionTypes: true });
 const isSendResponse = ajv.compile<SendEntriesResponse>(sendEntriesResponseSchema);
 const isChangesResponse = ajv.compile<ChangesResponse>(changesResponseSchema);
+const isPictureResponse = ajv.compile<PictureResponse>(pictureResponseSchema);
 const isStaffList = ajv.compile<StaffList>(staffListSchema);
 const isStaffChangeResponse = ajv.compile<StaffChangeResponse>(staffChangeResponseSchema);
 const isSetupResponse = ajv.compile<SetupResponse>(setupResponseSchema);
@@ -84,6 +88,7 @@ export function createCloudClient(address: string, credential: string): CloudCli
     sendEntries: (request, signal) => send(syncPaths.entries, isSendResponse, request, signal),
     readChanges: ({ position, mark }, limit, signal) =>
       read(`${syncPaths.changes}?after=${position}&mark=${mark}&limit=${limit}`, isChangesResponse, signal),
+    readPicture: (pictureId, signal) => read(`${syncPaths.pictures}/${pictureId}`, isPictureResponse, signal),
     readStaff: (signal) => read(staffPaths.staff, isStaffList, signal),
     changeStaff: (request, signal) => send(staffPaths.changes, isStaffChangeResponse, request, signal),
     makeSetupCode: (request, signal) => send(devicePaths.setupCodes, isSetupCodeResponse, request, signal),

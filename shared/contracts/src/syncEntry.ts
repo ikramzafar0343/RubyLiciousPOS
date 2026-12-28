@@ -1,77 +1,35 @@
-import { maximumOrderLines, orderStages } from '@ruby/business-rules';
 import { Type, type Static } from 'typebox';
+import { orderChangedPayloadSchema, orderCreatedPayloadSchema } from './orderPayloads.ts';
+import { closed, utcTime, uuid, type DeepReadonly } from './schemaParts.ts';
 import {
-  closed,
-  dayDate,
-  oneOf,
-  paisa,
-  paisaOrNull,
-  text,
-  textOrNull,
-  utcTime,
-  uuid,
-  type DeepReadonly,
-} from './schemaParts.ts';
+  cashMovedPayloadSchema,
+  menuItemSavedPayloadSchema,
+  menuPictureAddedPayloadSchema,
+  shiftClosedPayloadSchema,
+  shiftStartedPayloadSchema,
+  stockItemSavedPayloadSchema,
+  stockMovedPayloadSchema,
+} from './shopPayloads.ts';
 
 /** Raised when a payload changes shape. The cloud accepts the previous two app versions. */
-export const syncSchemaVersion = 1;
+export const syncSchemaVersion = 2;
 
-export const orderTypes = ['dine_in', 'takeaway', 'delivery'] as const;
-const paymentMethods = ['cash', 'card', 'wallet', 'bank_transfer'] as const;
-export type OrderType = (typeof orderTypes)[number];
-export type PaymentMethod = (typeof paymentMethods)[number];
+/** Every kind of fact a device can send, with the shape of its content. */
+export const payloadSchemas = {
+  orderCreated: orderCreatedPayloadSchema,
+  orderChanged: orderChangedPayloadSchema,
+  shiftStarted: shiftStartedPayloadSchema,
+  cashMoved: cashMovedPayloadSchema,
+  shiftClosed: shiftClosedPayloadSchema,
+  menuItemSaved: menuItemSavedPayloadSchema,
+  menuPictureAdded: menuPictureAddedPayloadSchema,
+  stockItemSaved: stockItemSavedPayloadSchema,
+  stockMoved: stockMovedPayloadSchema,
+} as const;
+export type EntryKind = keyof typeof payloadSchemas;
+export type EntryPayloads = { readonly [Kind in EntryKind]: DeepReadonly<Static<(typeof payloadSchemas)[Kind]>> };
 
-export const orderLineSchema = Type.Object(
-  {
-    lineId: uuid,
-    menuItemId: uuid,
-    itemName: text(120),
-    sizeName: textOrNull(40),
-    unitPricePaisa: paisa,
-    quantity: Type.Integer({ minimum: 1, maximum: 999 }),
-    discountPaisa: paisa,
-    note: textOrNull(200),
-  },
-  closed,
-);
-
-export const paymentSchema = Type.Object(
-  {
-    paymentId: uuid,
-    method: oneOf(paymentMethods),
-    amountPaisa: paisa,
-    /** Cash handed over, before change. Null for other methods. */
-    tenderedPaisa: paisaOrNull,
-    reference: textOrNull(60),
-  },
-  closed,
-);
-
-const totalsSchema = Type.Object(
-  { linesPaisa: paisa, discountPaisa: paisa, chargesPaisa: paisa, taxPaisa: paisa, totalPaisa: paisa },
-  closed,
-);
-
-export const customerFields = {
-  tableName: textOrNull(20),
-  customerName: textOrNull(80),
-  customerPhone: textOrNull(20),
-  deliveryAddress: textOrNull(300),
-};
-
-export const orderCreatedPayloadSchema = Type.Object(
-  {
-    orderNumber: text(20),
-    businessDate: dayDate,
-    orderType: oneOf(orderTypes),
-    stage: oneOf(orderStages),
-    ...customerFields,
-    lines: Type.Array(orderLineSchema, { minItems: 1, maxItems: maximumOrderLines }),
-    totals: totalsSchema,
-    payment: Type.Union([paymentSchema, Type.Null()]),
-  },
-  closed,
-);
+export const isEntryKind = (kind: string): kind is EntryKind => Object.hasOwn(payloadSchemas, kind);
 
 /** Everything about an entry except what is inside its payload. */
 const envelope = {
@@ -80,6 +38,7 @@ const envelope = {
   /** Unbroken per device, starting at 1. */
   sequence: Type.Integer({ minimum: 1, maximum: Number.MAX_SAFE_INTEGER }),
   schemaVersion: Type.Integer({ minimum: 1, maximum: 1_000 }),
+  /** The order, shift, menu item, picture or stock item that this is about. */
   recordId: uuid,
   staffId: uuid,
   /** Device time. Information only, never used to settle a conflict. */
@@ -99,14 +58,15 @@ export const receivedEntrySchema = Type.Object(
   closed,
 );
 
-/** One fact sent from a device to the cloud. It never changes after it is saved. */
-export const syncEntrySchema = Type.Object(
-  { ...envelope, kind: Type.Literal('orderCreated'), payload: orderCreatedPayloadSchema },
-  closed,
-);
+/** The full shape of one kind of entry. A device checks it before it saves the entry. */
+export const syncEntrySchemaOf = (kind: EntryKind) =>
+  Type.Object({ ...envelope, kind: Type.Literal(kind), payload: payloadSchemas[kind] }, closed);
 
-export type OrderLinePayload = DeepReadonly<Static<typeof orderLineSchema>>;
-export type PaymentPayload = DeepReadonly<Static<typeof paymentSchema>>;
-export type OrderCreatedPayload = DeepReadonly<Static<typeof orderCreatedPayloadSchema>>;
-export type SyncEntry = DeepReadonly<Static<typeof syncEntrySchema>>;
 export type ReceivedEntry = DeepReadonly<Static<typeof receivedEntrySchema>>;
+type Envelope = Omit<ReceivedEntry, 'kind' | 'payload'>;
+export type SyncEntryOf<Kind extends EntryKind> = Envelope & {
+  readonly kind: Kind;
+  readonly payload: EntryPayloads[Kind];
+};
+/** One fact sent from a device to the cloud. It never changes after it is saved. */
+export type SyncEntry = { [Kind in EntryKind]: SyncEntryOf<Kind> }[EntryKind];

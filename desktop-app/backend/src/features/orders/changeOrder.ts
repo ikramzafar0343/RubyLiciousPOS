@@ -3,12 +3,13 @@ import {
   calculateOrderTotals,
   createUuidV7,
   formatRupees,
+  orderChangeAction,
   RuleError,
   type OrderTotals,
-  type StaffAction,
 } from '@ruby/business-rules';
-import { canonicalJson } from '@ruby/contracts';
+import { canonicalJson, type OrderChangedPayload, type OrderChangeKind } from '@ruby/contracts';
 import {
+  acceptReview,
   findOpenShift,
   findOrder,
   findOrderChange,
@@ -16,15 +17,16 @@ import {
   insertPayment,
   insertPrintJob,
   insertRefund,
+  isRefusedByCloud,
   inTransaction,
   readPrinterChoices,
   replaceOrderLines,
   updateOrder,
-  type OrderChangeKind,
   type OrderView,
   type PrintDocument,
   type SqliteDatabase,
 } from '@ruby/desktop-database';
+import { addToOutbox, approvalFor } from '../outbox/addToOutbox.ts';
 import { authorise, logActivity, type Actor } from '../staff/approval.ts';
 import { checkOrderChange, type CheckedChange, type OrderChangeRequest } from './orderChangeRequest.ts';
 
@@ -43,6 +45,8 @@ export function changeOrder(
   request: OrderChangeRequest,
   actor: Actor,
   now: Date,
+  /** Another counter's order may be edited only while this PC is online (SYN-16). */
+  isOnline = false,
 ): ChangeOrderResult {
   const requestChecksum = createHash('sha256').update(canonicalJson(request)).digest('hex');
   return inTransaction(database, () => {
@@ -56,12 +60,20 @@ export function changeOrder(
     const order = findOrder(database, request.orderId);
     if (!order) throw new RuleError('orderNotFound', 'This order is not here any more');
     const totals = calculateOrderTotals({ ...order, lines: request.lines });
-    const change = checkOrderChange(order, request, totals);
+    const change = checkOrderChange(order, request, totals, isOnline);
     const detail = describe(order, request, totals);
+    const action = orderChangeAction({
+      hasRefund: request.refund !== null,
+      isClosing: change.isClosing,
+      areDetailsChanged: change.areDetailsChanged,
+      wasPaid: order.keptPaisa > 0,
+      isReview: request.isReviewed,
+      hasPayment: request.payment !== null,
+    });
     const approvalId = authorise(
       database,
       actor,
-      { action: actionOf(order, request, change), recordId: order.orderId, reason: request.reason, detail },
+      { action, recordId: order.orderId, reason: request.reason, detail },
       now,
     );
     const changedAt = now.toISOString();
@@ -88,7 +100,24 @@ export function changeOrder(
       editedAt: change.areDetailsChanged ? changedAt : null,
     });
     if (change.areLinesChanged) replaceOrderLines(database, order.orderId, request.lines);
-    saveMoney(database, order, request, actor, now);
+    const shiftId = saveMoney(database, order, request, actor, now);
+    // After a refused entry the cloud takes no more work for this order, so a review ends on this PC.
+    if (!request.isReviewed || !isRefusedByCloud(database, order.orderId)) {
+      const approval = approvalFor(approvalId, actor.manager);
+      const payload: OrderChangedPayload = {
+        ...payloadOf(order, request, change, totals),
+        change: kind,
+        action,
+        approval,
+        shiftId,
+      };
+      addToOutbox(
+        database,
+        { kind: 'orderChanged', recordId: order.orderId, staffId: actor.staff.staffId, payload },
+        now,
+      );
+    }
+    if (request.isReviewed) acceptReview(database, order.orderId, changedAt);
     for (const document of documentsFor(database, order, request, change)) {
       insertPrintJob(database, {
         printJobId: createUuidV7(now),
@@ -108,8 +137,8 @@ function saveMoney(
   { payment, refund, changeId }: OrderChangeRequest,
   { staff }: Actor,
   now: Date,
-): void {
-  if (!payment && !refund) return;
+): string | null {
+  if (!payment && !refund) return null;
   const shift = findOpenShift(database);
   if (!shift) throw new RuleError('shiftNotOpen', 'Start a shift before you take or give back money');
   const time = now.toISOString();
@@ -124,25 +153,38 @@ function saveMoney(
       givenAt: time,
     });
   }
+  return shift.shiftId;
 }
 
-/** The one permission this change needs, the strictest first. */
-function actionOf(order: OrderView, request: OrderChangeRequest, change: CheckedChange): StaffAction {
-  if (request.refund) return 'refund';
-  if (change.isClosed) return 'cancelOrder';
-  if (change.areDetailsChanged) return order.keptPaisa > 0 ? 'changePaidOrder' : 'editUnpaidOrder';
-  return request.payment ? 'takePayment' : 'createOrder';
+/** Only what changed, so two counters that change different things do not disagree. */
+function payloadOf(
+  order: OrderView,
+  request: OrderChangeRequest,
+  change: CheckedChange,
+  totals: OrderTotals,
+): Omit<OrderChangedPayload, 'change' | 'action' | 'approval' | 'shiftId'> {
+  const { orderType, tableName, customerPhone, deliveryAddress, lines, payment, refund, isDeleted, reason } = request;
+  return {
+    seenVersion: order.cloudVersion,
+    stage: change.stage === order.stage ? null : change.stage,
+    details: change.areDetailsChanged ? { orderType, tableName, customerPhone, deliveryAddress, lines, totals } : null,
+    payment,
+    refund,
+    isDeleted,
+    reason,
+  };
 }
 
 function kindOf(request: OrderChangeRequest, change: CheckedChange): OrderChangeKind {
   if (request.isDeleted) return 'deleted';
+  if (request.isReviewed) return 'reviewed';
   if (change.areDetailsChanged) return 'edited';
   return request.payment ? 'paid' : 'stageMoved';
 }
 
 function activityOf(kind: OrderChangeKind, change: CheckedChange): string {
   if (kind === 'stageMoved') return change.stage === 'cancelled' ? 'orderCancelled' : `order.${change.stage}`;
-  return { deleted: 'orderDeleted', edited: 'orderEdited', paid: 'orderPaid' }[kind];
+  return { deleted: 'orderDeleted', edited: 'orderEdited', paid: 'orderPaid', reviewed: 'orderReviewed' }[kind];
 }
 
 function describe(order: OrderView, request: OrderChangeRequest, totals: OrderTotals): string {

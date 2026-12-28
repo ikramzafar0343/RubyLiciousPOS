@@ -22,10 +22,13 @@ export interface OrderView {
   readonly refundedPaisa: Paisa;
   readonly version: number;
   readonly editedAt: string | null;
-  /** False for an order downloaded from another device. It can be read here but not changed. */
+  /** False for an order made on another device. Without internet only that device may edit it (SYN-16). */
   readonly isFromHere: boolean;
   /** True until the cloud has confirmed that it has this order. */
   readonly isWaitingToSync: boolean;
+  /** Why a person must look at this order, or null. */
+  readonly reviewReason: string | null;
+  readonly cloudVersion: number;
   readonly lines: readonly OrderLinePayload[];
 }
 
@@ -35,11 +38,16 @@ interface OrderRow extends Omit<OrderView, 'isFromHere' | 'isWaitingToSync' | 'l
   readonly lines: string;
 }
 
+/** The cloud did not take a change of this PC, and nobody looked at it yet. */
+const refusedReason = `(SELECT o.review_reason FROM sync_outbox o WHERE o.cloud_outcome = 'needsReview'
+  AND o.looked_at IS NULL AND o.record_id = orders.order_id ORDER BY o.sequence LIMIT 1)`;
+
 const orderColumns = `orders.order_id AS orderId, order_number AS orderNumber, business_date AS businessDate,
   created_at AS createdAt, order_type AS orderType, stage, table_name AS tableName, customer_name AS customerName,
   customer_phone AS customerPhone, delivery_address AS deliveryAddress, orders.discount_paisa AS discountPaisa,
   charges_paisa AS chargesPaisa, tax_paisa AS taxPaisa, total_paisa AS totalPaisa,
   paid_paisa - refunded_paisa AS keptPaisa, refunded_paisa AS refundedPaisa, version, edited_at AS editedAt,
+  cloud_version AS cloudVersion, coalesce(orders.review_reason, ${refusedReason}) AS reviewReason,
   source_device_id IS NULL AS isFromHere,
   EXISTS (SELECT 1 FROM sync_outbox WHERE confirmed_at IS NULL AND record_id = orders.order_id) AS isWaitingToSync,
   (SELECT json_group_array(json_object('lineId', line_id, 'menuItemId', menu_item_id, 'itemName', item_name,
@@ -108,6 +116,18 @@ export function countOrders(database: SqliteDatabase, date: string): StageCount[
     )
     .all(date) as Array<Omit<StageCount, 'isPaid'> & { isPaid: number }>;
   return rows.map((row) => ({ ...row, isPaid: row.isPaid === 1 }));
+}
+
+/** Orders that a manager must look at, oldest first. */
+export function readOrdersInReview(database: SqliteDatabase, limit: number): OrderView[] {
+  return database
+    .prepare(
+      `SELECT ${orderColumns} FROM ${orderTables}
+       WHERE is_hidden = 0 AND (orders.review_reason IS NOT NULL OR ${refusedReason} IS NOT NULL)
+       ORDER BY created_at, orders.order_id LIMIT ?`,
+    )
+    .all(limit)
+    .map(toOrder);
 }
 
 export function countOpenOrders(database: SqliteDatabase): number {

@@ -1,13 +1,11 @@
-import type { EntryResult, SyncChange, SyncEntry } from '@ruby/contracts';
+import type { EntryResult, SyncEntry } from '@ruby/contracts';
 import type { SqliteDatabase } from '../connection/sqliteDatabase.ts';
-import { findSavedOrder, insertOrder, insertOrderLine } from './orders.ts';
-import { insertPayment } from './payments.ts';
 
 interface OutboxRow extends Omit<SyncEntry, 'payload'> {
   readonly payload: string;
 }
 
-const entryColumns = `mutation_id AS mutationId, device_id AS deviceId, sequence, schema_version AS schemaVersion,
+export const entryColumns = `mutation_id AS mutationId, device_id AS deviceId, sequence, schema_version AS schemaVersion,
   kind, record_id AS recordId, staff_id AS staffId, occurred_at AS occurredAt, payload`;
 
 /** The oldest entries that the cloud has not confirmed, in order. */
@@ -45,13 +43,9 @@ export function readLastSequence(database: SqliteDatabase, deviceId: string): nu
   return (row as { last: number | null }).last;
 }
 
-/** True for an entry made on this PC, also one from before a backup was put back. */
-export function isOwnEntry(database: SqliteDatabase, mutationId: string): boolean {
-  return database.prepare('SELECT 1 FROM sync_outbox WHERE mutation_id = ?').get(mutationId) !== undefined;
-}
-
-function toEntries(rows: unknown[]): SyncEntry[] {
-  return (rows as OutboxRow[]).map((row) => ({ ...row, payload: JSON.parse(row.payload) as SyncEntry['payload'] }));
+export function toEntries(rows: unknown[]): SyncEntry[] {
+  // Each entry was checked against the shape of its kind before it was saved.
+  return (rows as OutboxRow[]).map((row) => ({ ...row, payload: JSON.parse(row.payload) as unknown }) as SyncEntry);
 }
 
 export function confirmEntry(database: SqliteDatabase, result: EntryResult, confirmedAt: string): void {
@@ -62,6 +56,13 @@ export function confirmEntry(database: SqliteDatabase, result: EntryResult, conf
               WHERE mutation_id = ?`,
     )
     .run(confirmedAt, result.outcome, result.reviewReason, result.mutationId);
+  if (result.outcome === 'applied') return;
+  // An order that a person must look at is never hidden.
+  database
+    .prepare(
+      'UPDATE orders SET is_hidden = 0 WHERE order_id = (SELECT record_id FROM sync_outbox WHERE mutation_id = ?)',
+    )
+    .run(result.mutationId);
 }
 
 export function saveClockDifference(database: SqliteDatabase, seconds: number): void {
@@ -90,34 +91,13 @@ export function saveFeedPlace(database: SqliteDatabase, place: FeedPlace): void 
     .run(place.position, place.mark);
 }
 
-/** Adds an order made on another device. An order that is already here is left exactly as it is. */
-export function addDownloadedOrder(database: SqliteDatabase, change: SyncChange, checksum: string): boolean {
-  const { entry, staff } = change;
-  if (findSavedOrder(database, entry.recordId)) return false;
-  // Known by name only. Staff setup decides who may use this PC.
-  database
-    .prepare('INSERT INTO staff (staff_id, name, role, is_active) VALUES (?, ?, ?, 0) ON CONFLICT DO NOTHING')
-    .run(entry.staffId, staff.name, staff.role);
-  insertOrder(database, {
-    ...entry.payload,
-    orderId: entry.recordId,
-    requestChecksum: checksum,
-    staffId: entry.staffId,
-    createdAt: entry.occurredAt,
-    sourceDeviceId: entry.deviceId,
-  });
-  entry.payload.lines.forEach((line, index) => insertOrderLine(database, entry.recordId, index + 1, line));
-  if (entry.payload.payment) {
-    insertPayment(database, entry.recordId, entry.payload.payment, entry.staffId, entry.occurredAt, null);
-  }
-  return true;
-}
-
 export interface SyncStatus {
   readonly waiting: number;
   readonly needsReview: number;
   readonly lastSuccessAt: string | null;
   readonly clockDifferenceSeconds: number | null;
+  /** Grows with everything read from other devices, so an open screen knows when to read again. */
+  readonly feedPosition: number;
 }
 
 /** The true numbers for the screen. */
@@ -125,8 +105,12 @@ export function readSyncStatus(database: SqliteDatabase): SyncStatus {
   return database
     .prepare(
       `SELECT (SELECT count(*) FROM sync_outbox WHERE confirmed_at IS NULL) AS waiting,
-                     (SELECT count(*) FROM sync_outbox WHERE cloud_outcome = 'needsReview') AS needsReview,
-                     last_success_at AS lastSuccessAt, clock_difference_seconds AS clockDifferenceSeconds
+                     (SELECT count(DISTINCT record_id) FROM (
+                        SELECT record_id FROM sync_outbox WHERE cloud_outcome = 'needsReview' AND looked_at IS NULL
+                          AND review_reason <> 'changedElsewhere'
+                        UNION ALL
+                        SELECT order_id FROM orders WHERE review_reason IS NOT NULL)) AS needsReview,
+                     last_success_at AS lastSuccessAt, clock_difference_seconds AS clockDifferenceSeconds, feed_position AS feedPosition
               FROM sync_state WHERE only_row = 1`,
     )
     .get() as SyncStatus;

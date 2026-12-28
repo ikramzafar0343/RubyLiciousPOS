@@ -2,7 +2,7 @@ import type { Paisa } from '@ruby/business-rules';
 import type { OrderCreatedPayload, OrderLinePayload } from '@ruby/contracts';
 import type { SqliteDatabase } from '../connection/sqliteDatabase.ts';
 
-export interface NewOrder extends OrderCreatedPayload {
+export interface NewOrder extends Omit<OrderCreatedPayload, 'shiftId' | 'payment'> {
   readonly orderId: string;
   readonly requestChecksum: string;
   readonly staffId: string;

@@ -30,7 +30,7 @@ export function OrdersScreen(): ReactElement {
   const [filter, setFilter] = useState<PaymentFilter>('all');
   const [query, setQuery] = useState('');
   const [panel, setPanel] = useState<OrderPanelRequest | null>(null);
-  const board = useRead('readBoard', null, `${openOrders} ${sync.waiting} ${today ?? ''}`);
+  const board = useRead('readBoard', null, `${openOrders} ${sync.waiting} ${sync.feedPosition} ${today ?? ''}`);
   const search = useOrderSearch(query.trim(), filter, mode === 'all');
   const actions = useOrderActions(async () => {
     await Promise.all([board.reload(), mode === 'all' ? search.reload() : undefined]);

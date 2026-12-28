@@ -14,6 +14,7 @@ import type {
 import type { BackupFile } from '../features/backup/backupFiles.ts';
 import type { BackupStatus } from '../features/backup/backups.ts';
 import type { BackupPreview } from '../features/backup/restoreBackup.ts';
+import type { ReviewList } from '../features/review/review.ts';
 import type { SyncResult } from '../sync/syncOnce.ts';
 import type { Dashboard } from '../features/reports/dashboard.ts';
 import type { SetupResult } from '../features/setup/setUpCounter.ts';
@@ -39,11 +40,11 @@ export interface CounterStatus {
     readonly connection: 'connecting' | 'online' | 'offline';
     /** Why the last sync did not finish, or null. */
     readonly problem: string | null;
-    /** New orders the cloud has not confirmed yet. */
+    /** Saved changes the cloud has not confirmed yet. */
     readonly waiting: number;
     readonly needsReview: number;
-    /** Later changes to orders. They stay on this PC until the cloud can receive them. */
-    readonly onlyHere: number;
+    /** Changes when something arrived from another counter. */
+    readonly feedPosition: number;
     readonly lastSuccessAt: string | null;
     readonly clockDifferenceSeconds: number | null;
   };
@@ -93,6 +94,8 @@ export interface ActionResults {
   readonly readBoard: OrderBoard;
   readonly readOrder: OrderView;
   readonly searchOrders: readonly OrderView[];
+  readonly readReview: ReviewList;
+  readonly settleReview: undefined;
   readonly changeOrder: { readonly orderNumber: string; readonly alreadySaved: boolean };
   readonly readStock: readonly StockItem[];
   readonly saveStock: undefined;

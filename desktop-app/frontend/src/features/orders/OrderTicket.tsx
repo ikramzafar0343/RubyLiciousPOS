@@ -5,7 +5,8 @@ import { Button, classNames, Icon, IconButton, PaymentBadge } from '@ruby/design
 import { useStatus } from '@/shared/counter/CounterProvider';
 import { businessDay, timeOf } from '@/shared/format/dates';
 import { lineText, paymentLook, typeAndPlace } from '@/shared/orders/orderText';
-import { stepsOf, type OrderButtons } from './orderSteps';
+import { reviewText } from '@/shared/orders/reviewText';
+import { canEdit, stepsOf, type OrderButtons } from './orderSteps';
 import styles from './OrderTicket.module.css';
 
 interface OrderTicketProps extends OrderButtons {
@@ -13,8 +14,9 @@ interface OrderTicketProps extends OrderButtons {
 }
 
 export function OrderTicket({ order, ...buttons }: OrderTicketProps): ReactElement {
-  const { today } = useStatus();
-  const [first, second] = stepsOf(order, buttons);
+  const { today, sync } = useStatus();
+  const isOnline = sync.connection === 'online';
+  const [first, second] = stepsOf(order, isOnline, buttons);
   const isBusy = buttons.actions.busyId !== null;
   const day = order.businessDate === today ? '' : `${businessDay(order.businessDate, today)}, `;
   const edited = order.editedAt === null ? '' : ', edited';
@@ -36,7 +38,12 @@ export function OrderTicket({ order, ...buttons }: OrderTicketProps): ReactEleme
       </div>
       {order.stage === 'cancelled' && <p className={styles['cancelledWord']}>Cancelled</p>}
       {order.isWaitingToSync && <p className={styles['waiting']}>Waiting to sync</p>}
-      {!order.isFromHere && <p className={styles['waiting']}>Made on another device</p>}
+      {!order.isFromHere && (
+        <p className={styles['waiting']}>Made on another counter{isOnline ? '' : '. May be out of date'}</p>
+      )}
+      {order.reviewReason !== null && (
+        <p className={styles['review']}>Needs review: {reviewText(order.reviewReason)}</p>
+      )}
       {first && (
         <div className={styles['steps']}>
           <Button look="ink" isWide disabled={isBusy} onClick={first.run}>
@@ -55,12 +62,13 @@ export function OrderTicket({ order, ...buttons }: OrderTicketProps): ReactEleme
 
 /** Receipt, edit and delete. The same three on a ticket and in the list. */
 export function OrderTools({ order, onOpen }: OrderTicketProps): ReactElement {
+  const { sync } = useStatus();
   return (
     <div className={styles['tools']}>
       <IconButton label={`Receipt for ${order.orderNumber}`} onClick={() => onOpen({ kind: 'papers', order })}>
         <Icon name="receipt" size={20} />
       </IconButton>
-      {order.isFromHere && (
+      {canEdit(order, sync.connection === 'online') && (
         <>
           {order.stage !== 'cancelled' && (
             <IconButton label={`Edit ${order.orderNumber}`} onClick={() => onOpen({ kind: 'edit', order })}>

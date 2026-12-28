@@ -58,6 +58,7 @@ test('cash is payments less refunds, on the right day and hour', () => {
       payment: null,
       refund: { refundId: createUuidV7(testNow), amountPaisa: rupees(1_350) },
       isDeleted: false,
+      isReviewed: false,
       reason: 'Test',
     },
     { staff: testManager, manager: null },

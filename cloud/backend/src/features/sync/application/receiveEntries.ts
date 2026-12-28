@@ -1,35 +1,27 @@
 import { createHash } from 'node:crypto';
-import { checkPermission, type StaffRole } from '@ruby/business-rules';
 import {
   canonicalJson,
-  orderCreatedPayloadSchema,
   type EntryResult,
-  type OrderCreatedPayload,
   type ReceivedEntry,
   type SendEntriesRequest,
   type SendEntriesResponse,
 } from '@ruby/contracts';
-import { Ajv } from 'ajv';
 import type { Pool, PoolClient } from 'pg';
 import { inRestaurant } from '../../../platform/database.ts';
 import { ApiProblem } from '../../../platform/problem.ts';
 import type { VerifiedDevice } from '../../devices/identifyDevice.ts';
 import { requireActiveDevice } from '../../devices/infrastructure/devices.ts';
-import { findOrderProblem } from '../domain/checkOrder.ts';
 import { checkVersion } from '../domain/checkVersion.ts';
-import { planBatch, type BatchRefusal, type FingerprintedEntry } from '../domain/planBatch.ts';
+import { planBatch, type BatchRefusal } from '../domain/planBatch.ts';
 import { addToFeed } from '../infrastructure/feed.ts';
-import { findStaffRoles, tryInsertOrders, type NewOrder } from '../infrastructure/orders.ts';
+import { applyEntries } from './applyEntries.ts';
 import {
   findReceipts,
-  findRecordsInReview,
   insertReceipts,
   lockDevice,
   updateDevice,
   type LockedDevice,
 } from '../infrastructure/receipts.ts';
-
-const isOrderPayload = new Ajv({ allowUnionTypes: true }).compile<OrderCreatedPayload>(orderCreatedPayloadSchema);
 
 /**
  * Saves a batch from one device exactly once. Records, receipts, the device's position and the feed are
@@ -57,7 +49,12 @@ export async function receiveEntries(
     const plan = planBatch(batch, authorId, locked.lastSequence, receipts);
     if (plan.kind === 'refused') throw refuse(plan.code, plan.expectedSequence);
 
-    const reasons = await applyEntries(client, device.restaurantId, locked, plan.fresh);
+    const reasons = await applyEntries(
+      client,
+      device.restaurantId,
+      locked,
+      plan.fresh.map(({ entry }) => entry),
+    );
     const results = plan.fresh.map(({ entry }): EntryResult => {
       const reviewReason = reasons.get(entry.mutationId) ?? null;
       return {
@@ -105,79 +102,11 @@ const notYours = (): ApiProblem => new ApiProblem(403, 'deviceMismatch', 'These 
 function checkEnvelopes(entries: readonly ReceivedEntry[]): string {
   const authorId = entries[0]?.deviceId ?? '';
   if (entries.some((entry) => entry.deviceId !== authorId)) throw notYours();
-  // Only a newer version waits: it works again when the cloud is updated. See findEntryProblem for older ones.
+  // Only a newer version waits: it works again when the cloud is updated. See readFact for older ones.
   if (entries.some((entry) => checkVersion(entry.schemaVersion) === 'tooNew')) {
     throw new ApiProblem(409, 'schemaVersionUnsupported', 'This app version cannot sync with the cloud');
   }
   return authorId;
-}
-
-/** Saves what it can. Returns the reason for every entry that a person must look at instead. */
-async function applyEntries(
-  client: PoolClient,
-  restaurantId: string,
-  device: Author,
-  fresh: readonly FingerprintedEntry[],
-): Promise<ReadonlyMap<string, string>> {
-  if (fresh.length === 0) return new Map();
-  const entries = fresh.map(({ entry }) => entry);
-  const alreadyInReview = await findRecordsInReview(
-    client,
-    entries.map((entry) => entry.recordId),
-  );
-  const roles = await findStaffRoles(
-    client,
-    entries.map((entry) => entry.staffId),
-  );
-
-  /** Takes entries strictly in order, so a problem affects only later entries for the same record. */
-  const goThrough = async (save: (order: NewOrder) => Promise<string | null>): Promise<Map<string, string>> => {
-    const reasons = new Map<string, string>();
-    const inReview = new Set(alreadyInReview);
-    for (const entry of entries) {
-      const reason = inReview.has(entry.recordId)
-        ? 'earlierEntryInReview'
-        : (findEntryProblem(entry, device, roles.get(entry.staffId)) ?? (await save(toNewOrder(entry))));
-      if (reason === null) continue;
-      reasons.set(entry.mutationId, reason);
-      inReview.add(entry.recordId);
-    }
-    return reasons;
-  };
-
-  // Normally all orders are saved together. If the database refuses one, each is tried alone to find it.
-  const orders: NewOrder[] = [];
-  const reasons = await goThrough((order) => {
-    orders.push(order);
-    return Promise.resolve(null);
-  });
-  if (orders.length === 0 || (await tryInsertOrders(client, restaurantId, orders)) === null) return reasons;
-  return goThrough((order) => tryInsertOrders(client, restaurantId, [order]));
-}
-
-function findEntryProblem(entry: ReceivedEntry, device: Author, role: StaffRole | undefined): string | null {
-  if (!device.isTrusted) return 'deviceBlocked';
-  // Updating the app cannot change a saved entry, so refusing it would block this device for ever.
-  if (checkVersion(entry.schemaVersion) === 'tooOld') return 'schemaVersionTooOld';
-  if (entry.kind !== 'orderCreated') return 'kindUnknown';
-  if (!isOrderPayload(entry.payload)) return 'payloadInvalid';
-  // A staff member who has since been removed still made this sale, so only an unknown one is a problem.
-  if (role === undefined) return 'staffUnknown';
-  if (checkPermission(role, 'createOrder') !== 'allowed') return 'staffNotAllowed';
-  if (entry.payload.payment && checkPermission(role, 'takePayment') !== 'allowed') return 'staffNotAllowed';
-  return findOrderProblem(entry.payload, device.numberSeries);
-}
-
-function toNewOrder(entry: ReceivedEntry): NewOrder {
-  if (!isOrderPayload(entry.payload)) throw new Error('Only a checked order can be saved');
-  return {
-    mutationId: entry.mutationId,
-    orderId: entry.recordId,
-    deviceId: entry.deviceId,
-    staffId: entry.staffId,
-    occurredAt: entry.occurredAt,
-    order: entry.payload,
-  };
 }
 
 function fingerprintOf(entry: ReceivedEntry): string {

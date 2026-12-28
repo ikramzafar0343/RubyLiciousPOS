@@ -2,7 +2,7 @@
 
 An offline-first restaurant POS: a Windows counter app, a phone app and a cloud server.
 
-**This is an early build and not ready for the shop.** The counter app opens and sells, but it does not print, has no Windows installer, and sends only new orders to the cloud. See `docs/progress.md`.
+**This is an early build and not ready for the shop.** The counter app opens and sells, but it does not print and has no Windows installer. See `docs/progress.md`.
 
 | Folder | What it holds |
 |---|---|

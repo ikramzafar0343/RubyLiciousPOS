@@ -181,6 +181,7 @@ export function toOrderChange(
     payment,
     refund: null,
     isDeleted: false,
+    isReviewed: false,
     reason: null,
   };
 }

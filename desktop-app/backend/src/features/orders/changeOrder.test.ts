@@ -54,11 +54,17 @@ const request = (order: OrderView, changes: Partial<OrderChangeRequest>): OrderC
   payment: null,
   refund: null,
   isDeleted: false,
+  isReviewed: false,
   reason: null,
   ...changes,
 });
-const change = (order: OrderView, changes: Partial<OrderChangeRequest>, actor = cashier): OrderView => {
-  changeOrder(database, request(order, changes), actor, testNow);
+const change = (
+  order: OrderView,
+  changes: Partial<OrderChangeRequest>,
+  actor = cashier,
+  isOnline = false,
+): OrderView => {
+  changeOrder(database, request(order, changes), actor, testNow, isOnline);
   return read(order.orderId);
 };
 const cash = (amount: number) => ({
@@ -166,11 +172,21 @@ test('money needs an open shift, and a failed change leaves nothing behind', () 
   assert.equal(read(order.orderId).version, 1);
 });
 
-test('an order from another device cannot be changed here', () => {
+test('without internet an order of another counter can move and be paid, but not edited', () => {
   const order = newOrder({ payment: null });
   database.prepare('PRAGMA foreign_keys = OFF').run();
   database.prepare('UPDATE orders SET source_device_id = ?').run('01900000-0000-7000-8000-0000000000d2');
-  assert.throws(() => change(order, { stage: 'ready' }), { code: 'orderFromOtherDevice' });
+  const [first] = order.lines;
+  assert.ok(first);
+  const edit = { lines: [first] };
+  assert.throws(() => change(order, edit), { code: 'needsInternet' });
+  assert.throws(() => change(order, { stage: 'cancelled', reason: 'x' }), { code: 'needsInternet' });
+  const ready = change(order, { stage: 'ready' });
+  const paid = change(ready, { payment: cash(1_350) });
+  assert.equal(paid.keptPaisa, rupees(1_350));
+  const unpaid = change(paid, { refund: refund(1_350), reason: 'x' }, approved, true);
+  changeOrder(database, request(unpaid, edit), cashier, testNow, true);
+  assert.equal(read(order.orderId).totalPaisa, rupees(1_100));
 });
 
 test('printing follows the printer choices, and copies are numbered', () => {

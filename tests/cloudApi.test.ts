@@ -61,7 +61,7 @@ test('unknown fields, wrong shapes, bad paging and oversized requests are refuse
   );
   const large = { ...entry, payload: { text: 'x'.repeat(300_000) } };
   assert.deepEqual(await codeOf(shop.address, counter, [large]), [413, 'requestTooLarge']);
-  assert.deepEqual(await codeOf(shop.address, counter, [{ ...entry, schemaVersion: 2 }]), [
+  assert.deepEqual(await codeOf(shop.address, counter, [{ ...entry, schemaVersion: 3 }]), [
     409,
     'schemaVersionUnsupported',
   ]);

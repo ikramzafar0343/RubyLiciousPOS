@@ -8,12 +8,14 @@ import { Screen, ScrollArea } from '@/shared/ui/Screen';
 import { ActivityList } from './ActivityList';
 import { PrinterAndSync } from './PrinterAndSync';
 import { ReceiptWordsForm } from './ReceiptWordsForm';
+import { ReviewList } from './ReviewList';
 import { StaffList } from './StaffList';
 
 const tabs = [
   ['staff', 'Staff and PINs'],
   ['receipt', 'Receipt'],
   ['devices', 'Printer and sync'],
+  ['review', 'Needs review'],
   ['activity', 'Activity'],
 ] as const;
 
@@ -37,6 +39,7 @@ export function SettingsScreen(): ReactElement {
           {tab === 'staff' && <StaffList />}
           {tab === 'receipt' && <ReceiptWordsForm saved={value.receipt} onSaved={reload} />}
           {tab === 'devices' && <PrinterAndSync saved={value.printer} onSaved={reload} />}
+          {tab === 'review' && <ReviewList />}
           {tab === 'activity' && <ActivityList />}
         </ScrollArea>
       )}

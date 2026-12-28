@@ -4,6 +4,7 @@ import { useState, type ReactElement } from 'react';
 import { stockLevel } from '@ruby/business-rules';
 import type { StockItem } from '@ruby/desktop-backend/bridge';
 import { Button, Chip, Icon } from '@ruby/design';
+import { useStatus } from '@/shared/counter/CounterProvider';
 import { useRead } from '@/shared/counter/useRead';
 import { useFeedback } from '@/shared/feedback/ToastProvider';
 import { EmptyMessage, LoadingMessage, ProblemMessage } from '@/shared/ui/Message';
@@ -20,7 +21,8 @@ const filters = [
 ] as const;
 
 export function StockScreen(): ReactElement {
-  const { value: items, problem, reload } = useRead('readStock', null);
+  const { sync } = useStatus();
+  const { value: items, problem, reload } = useRead('readStock', null, sync.feedPosition);
   const actions = useStockActions(reload);
   const { warn } = useFeedback();
   const [filter, setFilter] = useState<'all' | 'low' | 'out'>('all');

@@ -28,6 +28,7 @@ import { deleteProduct, savePicture, saveProduct } from '../features/menu/menu.t
 import { changeOrder } from '../features/orders/changeOrder.ts';
 import { saveNewOrder } from '../features/orders/saveNewOrder.ts';
 import { readDashboard } from '../features/reports/dashboard.ts';
+import { readReview, settleReview } from '../features/review/review.ts';
 import { setUpCounter } from '../features/setup/setUpCounter.ts';
 import { endShift, moveCash, requireShift, startShift } from '../features/shifts/shifts.ts';
 import { logActivity, type Actor } from '../features/staff/approval.ts';
@@ -72,6 +73,7 @@ export const handlers: Handlers = {
 
   startShift: (app, input) => {
     startShift(app.database, input, app.session.requireStaff(), app.now());
+    app.wakeSync();
   },
   readShift: (app) => {
     app.session.requireStaff();
@@ -84,9 +86,11 @@ export const handlers: Handlers = {
   },
   moveCash: async (app, { manager, ...movement }) => {
     moveCash(app.database, movement, await actorOf(app, manager), app.now());
+    app.wakeSync();
   },
   closeShift: (app, input) => {
     const answer = endShift(app.database, input, app.session.requireStaff(), app.now());
+    app.wakeSync();
     void app.backups?.make('shift');
     return answer;
   },
@@ -97,9 +101,11 @@ export const handlers: Handlers = {
   },
   saveProduct: (app, item) => {
     saveProduct(app.database, item, app.session.requireStaff(), app.now());
+    app.wakeSync();
   },
   deleteProduct: (app, { menuItemId }) => {
     deleteProduct(app.database, menuItemId, app.session.requireStaff(), app.now());
+    app.wakeSync();
   },
   savePicture: (app, { image }) => ({
     pictureId: savePicture(app.database, image, app.session.requireStaff(), app.now()),
@@ -147,7 +153,17 @@ export const handlers: Handlers = {
   },
   changeOrder: async (app, { change, manager }) => {
     const actor = await actorOf(app, manager);
-    return changeOrder(app.database, change, actor, app.now());
+    const result = changeOrder(app.database, change, actor, app.now(), app.isOnline());
+    app.wakeSync();
+    return result;
+  },
+  readReview: (app) => {
+    app.session.requireStaff();
+    return readReview(app.database);
+  },
+  settleReview: (app, { mutationId, isMineUsed }) => {
+    settleReview(app.database, mutationId, isMineUsed, app.session.requireStaff(), app.now());
+    app.wakeSync();
   },
 
   readStock: (app) => {
@@ -156,12 +172,15 @@ export const handlers: Handlers = {
   },
   saveStock: async (app, { item, manager }) => {
     saveStock(app.database, item, await actorOf(app, manager), app.now());
+    app.wakeSync();
   },
   moveStock: async (app, { manager, ...move }) => {
     moveStock(app.database, move, await actorOf(app, manager), app.now());
+    app.wakeSync();
   },
   deleteStock: async (app, { stockItemId, manager }) => {
     deleteStock(app.database, stockItemId, await actorOf(app, manager), app.now());
+    app.wakeSync();
   },
 
   readDashboard: (app, { period }) => {

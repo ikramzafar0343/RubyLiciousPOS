@@ -16,6 +16,8 @@ const words: Readonly<Record<string, string>> = {
   orderPaid: 'Took cash',
   orderCancelled: 'Cancelled order',
   orderDeleted: 'Deleted order',
+  orderReviewed: 'Checked order',
+  reviewSettled: 'Settled a change made on two counters,',
   'order.kitchen': 'Sent to the kitchen',
   'order.ready': 'Marked ready',
   'order.completed': 'Handed over',

@@ -4,6 +4,7 @@ export {
   feedMarkPattern,
   maximumEntriesPerRequest,
   maximumRequestBytes,
+  pictureResponseSchema,
   problemSchema,
   sendEntriesRequestSchema,
   sendEntriesResponseSchema,
@@ -11,27 +12,37 @@ export {
   type ChangesResponse,
   type EntryOutcome,
   type EntryResult,
+  type PictureResponse,
   type Problem,
   type SendEntriesRequest,
   type SendEntriesResponse,
   type SyncChange,
 } from './syncApi.ts';
 export {
-  customerFields,
-  orderCreatedPayloadSchema,
-  orderLineSchema,
-  orderTypes,
-  paymentSchema,
-  syncEntrySchema,
+  isEntryKind,
+  payloadSchemas,
+  syncEntrySchemaOf,
   syncSchemaVersion,
-  type OrderCreatedPayload,
-  type OrderLinePayload,
-  type OrderType,
-  type PaymentMethod,
-  type PaymentPayload,
+  type EntryKind,
+  type EntryPayloads,
   type ReceivedEntry,
   type SyncEntry,
+  type SyncEntryOf,
 } from './syncEntry.ts';
+export * from './orderPayloads.ts';
+export * from './shopPayloads.ts';
+export * from './snapshots.ts';
 export * from './deviceApi.ts';
 export * from './staffApi.ts';
-export { closed, dayDate, oneOf, paisa, text, textOrNull, utcTime, uuid, type DeepReadonly } from './schemaParts.ts';
+export {
+  closed,
+  dayDate,
+  oneOf,
+  paisa,
+  text,
+  textOrNull,
+  utcTime,
+  uuid,
+  uuidOrNull,
+  type DeepReadonly,
+} from './schemaParts.ts';

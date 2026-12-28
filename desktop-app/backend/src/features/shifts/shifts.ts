@@ -10,6 +10,7 @@ import {
   type SqliteDatabase,
   type Staff,
 } from '@ruby/desktop-database';
+import { addToOutbox, approvalFor } from '../outbox/addToOutbox.ts';
 import { authorise, logActivity, type Actor } from '../staff/approval.ts';
 
 export function requireShift(database: SqliteDatabase): OpenShift {
@@ -29,6 +30,8 @@ export function startShift(
     if (open?.shiftId === request.shiftId) return;
     if (open) throw new RuleError('shiftAlreadyOpen', 'A shift is already open');
     insertShift(database, { ...request, staffId: staff.staffId, openedAt: now.toISOString() });
+    const { shiftId: recordId, openingPaisa } = request;
+    addToOutbox(database, { kind: 'shiftStarted', recordId, staffId: staff.staffId, payload: { openingPaisa } }, now);
     logActivity(database, staff, 'shiftStarted', request.shiftId, formatRupees(request.openingPaisa), now);
   });
 }
@@ -58,9 +61,12 @@ export function moveCash(
     if (request.direction === 'out' && request.amountPaisa > inDrawer) {
       throw new RuleError('drawerTooLow', `The drawer should have only ${formatRupees(inDrawer)}`);
     }
-    const { movementId: recordId, reason } = request;
+    const { movementId: recordId, direction, amountPaisa, reason } = request;
     const detail = `${formatRupees(request.amountPaisa)}, ${reason}`;
-    authorise(database, actor, { action: 'openDrawerWithoutSale', recordId, reason, detail }, now);
+    const approvalId = authorise(database, actor, { action: 'openDrawerWithoutSale', recordId, reason, detail }, now);
+    const approval = approvalFor(approvalId, actor.manager);
+    const payload = { movementId: recordId, direction, amountPaisa, reason, approval };
+    addToOutbox(database, { kind: 'cashMoved', recordId: shiftId, staffId: actor.staff.staffId, payload }, now);
     logActivity(
       database,
       actor.staff,
@@ -84,6 +90,8 @@ export function endShift(
     if (shift.shiftId !== request.shiftId) throw new RuleError('shiftNotOpen', 'This shift is already closed');
     const expectedPaisa = expectedInDrawer(readDrawerMoney(database, shift.shiftId));
     closeShift(database, { ...request, staffId: staff.staffId, closedAt: now.toISOString(), expectedPaisa });
+    const payload = { countedPaisa: request.countedPaisa, expectedPaisa };
+    addToOutbox(database, { kind: 'shiftClosed', recordId: shift.shiftId, staffId: staff.staffId, payload }, now);
     const differencePaisa = toPaisa(request.countedPaisa - expectedPaisa);
     logActivity(database, staff, 'shiftClosed', shift.shiftId, describe(request.countedPaisa, differencePaisa), now);
     return { differencePaisa };

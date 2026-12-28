@@ -45,10 +45,15 @@ export async function findReceipts(
   return new Map(result.rows.map((receipt) => [receipt.mutationId, receipt]));
 }
 
+/** An edit that was refused because another device was first changes nothing, so later work may go on. */
+const harmlessReason = 'changedElsewhere';
+export const isBlockingReason = (reason: string): boolean => reason !== harmlessReason;
+
 export async function findRecordsInReview(client: PoolClient, recordIds: readonly string[]): Promise<Set<string>> {
   const result = await client.query<{ record_id: string }>(
-    `SELECT DISTINCT record_id FROM sync_entries WHERE outcome = 'needsReview' AND record_id = ANY ($1::uuid[])`,
-    [recordIds],
+    `SELECT DISTINCT record_id FROM sync_entries
+     WHERE outcome = 'needsReview' AND review_reason <> $2 AND record_id = ANY ($1::uuid[])`,
+    [recordIds, harmlessReason],
   );
   return new Set(result.rows.map((row) => row.record_id));
 }

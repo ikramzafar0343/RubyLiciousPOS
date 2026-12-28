@@ -40,6 +40,7 @@ const accept = (request: SendEntriesRequest): CloudAnswer<SendEntriesResponse> =
 const scripted = (send: (request: SendEntriesRequest) => CloudAnswer<SendEntriesResponse>): SyncCloud => {
   let confirmedSequence = 0;
   return {
+    readPicture: () => Promise.reject(new Error('No picture is missing')),
     readStaff: () => Promise.reject(new Error('The staff list did not change')),
     sendEntries: (request) => {
       const answer = send(request);
@@ -51,6 +52,11 @@ const scripted = (send: (request: SendEntriesRequest) => CloudAnswer<SendEntries
         kind: 'ok',
         body: {
           changes: [],
+          orders: [],
+          menuItems: [],
+          stockItems: [],
+          stockMovements: [],
+          people: [],
           nextPosition: after.position,
           nextMark: after.mark,
           hasMore: false,

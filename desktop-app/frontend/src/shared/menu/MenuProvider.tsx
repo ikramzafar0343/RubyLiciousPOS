@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useMemo, type ReactElement, type ReactNode } from 'react';
 import type { MenuItem } from '@ruby/desktop-backend/bridge';
+import { useStatus } from '@/shared/counter/CounterProvider';
 import { useRead } from '@/shared/counter/useRead';
 
 export interface Menu {
@@ -15,7 +16,8 @@ export interface Menu {
 const MenuContext = createContext<Menu | null>(null);
 
 export function MenuProvider({ children }: { readonly children: ReactNode }): ReactElement {
-  const { value: items, problem, reload } = useRead('readMenu', null);
+  const { sync } = useStatus();
+  const { value: items, problem, reload } = useRead('readMenu', null, sync.feedPosition);
   const menu = useMemo<Menu>(() => {
     const byId = new Map((items ?? []).map((item) => [item.menuItemId, item]));
     return { items, problem, reload, find: (menuItemId) => byId.get(menuItemId) };

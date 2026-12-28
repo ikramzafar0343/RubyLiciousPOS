@@ -97,6 +97,8 @@ test('an opened order asks only for the rest, and its items are locked once the 
     version: 1,
     editedAt: null,
     isFromHere: true,
+    reviewReason: null,
+    cloudVersion: 1,
     isWaitingToSync: false,
   };
   const cart = openOrder(order, () => undefined);
