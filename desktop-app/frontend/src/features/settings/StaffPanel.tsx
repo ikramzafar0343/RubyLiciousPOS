@@ -19,7 +19,7 @@ interface StaffPanelProps {
   readonly onClose: () => void;
 }
 
-/** Staff are shared by every counter, so the cloud saves them and the manager types a PIN each time. */
+/** With a cloud, staff are shared by every counter and the cloud saves them. A manager types a PIN each time. */
 export function StaffPanel({ member, onClose }: StaffPanelProps): ReactElement {
   const me = useStaff();
   const { sync } = useStatus();
@@ -36,7 +36,7 @@ export function StaffPanel({ member, onClose }: StaffPanelProps): ReactElement {
   const length = pinLengths[role];
   const isPinNeeded = member?.role !== role;
   const isPinRight = pin === '' ? !isPinNeeded : pin.length === length && again === pin;
-  const isOnline = sync.connection === 'online';
+  const canSave = sync.connection === 'online' || sync.connection === 'none';
 
   const send = async (isActive: boolean): Promise<void> => {
     if (isBusy) return;
@@ -70,7 +70,7 @@ export function StaffPanel({ member, onClose }: StaffPanelProps): ReactElement {
       footer={
         <>
           <p role="status" className={styles['problem']}>
-            {problem ?? (isOnline ? '' : 'Staff can be changed only with internet.')}
+            {problem ?? (canSave ? '' : 'Staff can be changed only with internet.')}
           </p>
           {isAsking && member ? (
             <div role="alert">
@@ -90,7 +90,7 @@ export function StaffPanel({ member, onClose }: StaffPanelProps): ReactElement {
                 <Button
                   look="dangerOutline"
                   size="large"
-                  disabled={!isOnline || isBusy}
+                  disabled={!canSave || isBusy}
                   onClick={() => setIsAsking(true)}
                 >
                   Remove
@@ -100,7 +100,7 @@ export function StaffPanel({ member, onClose }: StaffPanelProps): ReactElement {
                 look="ink"
                 size="large"
                 isWide
-                disabled={!isOnline || isBusy || name.trim() === '' || !isPinRight}
+                disabled={!canSave || isBusy || name.trim() === '' || !isPinRight}
                 onClick={() => void send(true)}
               >
                 Save staff

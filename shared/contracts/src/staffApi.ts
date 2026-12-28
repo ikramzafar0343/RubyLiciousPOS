@@ -21,7 +21,7 @@ const pinSchema = Type.Object(
   { salt: Type.String({ pattern: '^[0-9a-f]{32}$' }), hash: Type.String({ pattern: '^[0-9a-f]{64}$' }) },
   closed,
 );
-const staffMemberSchema = Type.Object(
+export const staffMemberSchema = Type.Object(
   {
     staffId: uuid,
     name: text(60),

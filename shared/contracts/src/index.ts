@@ -34,6 +34,7 @@ export * from './shopPayloads.ts';
 export * from './snapshots.ts';
 export * from './deviceApi.ts';
 export * from './staffApi.ts';
+export * from './checkStaffChange.ts';
 export {
   closed,
   dayDate,

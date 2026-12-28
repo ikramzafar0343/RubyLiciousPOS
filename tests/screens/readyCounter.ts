@@ -18,6 +18,7 @@ export async function startCounter(counter: CounterWindow, shop: Shop): Promise<
   await shop.cloud.rows('DELETE FROM staff');
   await counter.open();
   const { page } = counter;
+  await counter.button('I have a cloud address and a code').click();
   await page.getByLabel('Cloud address').fill(shop.address);
   await page.getByLabel('Setup code').fill(await setupCodeFor(shop));
   await counter.button('Connect this PC').click();

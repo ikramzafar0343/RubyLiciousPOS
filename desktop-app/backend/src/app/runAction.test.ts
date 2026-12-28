@@ -57,7 +57,15 @@ const stockItem = (): object => ({
 });
 
 test('before login only the setup, the status and the login answer', async () => {
-  const open: ActionName[] = ['readStatus', 'touch', 'setUp', 'addFirstManager', 'signIn', 'signOut'];
+  const open: ActionName[] = [
+    'readStatus',
+    'touch',
+    'setUp',
+    'startWithoutCloud',
+    'addFirstManager',
+    'signIn',
+    'signOut',
+  ];
   const inputs: Partial<Record<ActionName, unknown>> = {
     readBoard: null,
     readMenu: null,

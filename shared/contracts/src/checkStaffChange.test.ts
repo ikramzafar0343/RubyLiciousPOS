@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import type { StaffMember } from '@ruby/contracts';
+import type { StaffMember } from './staffApi.ts';
 import { test } from 'vitest';
 import { findStaffChangeProblem } from './checkStaffChange.ts';
 

@@ -85,6 +85,9 @@ export const actionInputs = {
   readStatus: nothing,
   touch: nothing,
   setUp: Type.Object({ address: text(200), code: text(40) }, closed),
+  startWithoutCloud: nothing,
+  /** Gives a cloud to a PC that worked alone. */
+  connectLater: Type.Object({ address: text(200), code: text(40) }, closed),
   registerWithCode: Type.Object({ code: text(40) }, closed),
   listBackups: nothing,
   /** One of the listed backups, or null to choose a file in a Windows dialog. */

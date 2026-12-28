@@ -1,4 +1,4 @@
-import { maximumStaff, type StaffMember } from '@ruby/contracts';
+import { maximumStaff, type StaffMember } from './staffApi.ts';
 
 export type StaffChangeProblem = 'staffListFull' | 'pinMissing' | 'lastManager' | 'firstMustBeManager';
 
@@ -24,3 +24,10 @@ export function findStaffChangeProblem(
   if (hasManager([...others, after])) return null;
   return hasManager(present) ? 'lastManager' : 'firstMustBeManager';
 }
+
+export const staffProblemTitles: Readonly<Record<StaffChangeProblem, string>> = {
+  staffListFull: 'The staff list is full',
+  pinMissing: 'This person needs a new PIN',
+  lastManager: 'There must always be one manager who can sign in',
+  firstMustBeManager: 'The first person must be a manager',
+};

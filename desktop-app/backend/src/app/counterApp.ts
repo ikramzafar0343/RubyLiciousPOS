@@ -3,6 +3,7 @@ import {
   countOpenOrders,
   countPrintJobs,
   findOpenShift,
+  isAlone,
   isDeviceSetUp,
   isPrinterChosen,
   isRegistered,
@@ -18,6 +19,7 @@ import type { CloudClient } from '../cloud/cloudClient.ts';
 import type { Backups } from '../features/backup/backups.ts';
 import type { RestoreDesk } from '../features/backup/restoreDesk.ts';
 import { registerRestored, registerWithCode } from '../features/setup/registerRestored.ts';
+import { connectLater } from '../features/setup/workAlone.ts';
 import { connectToCloud } from '../features/setup/setUpCounter.ts';
 import type { PrintDesk } from '../features/printing/printDesk.ts';
 import type { PreparedStaffChange } from '../features/staff/staffChanges.ts';
@@ -52,6 +54,8 @@ export class CounterApp {
   /** A staff change whose answer got lost. The same one is sent again when the person tries again. */
   unansweredStaffChange: { readonly form: string; readonly change: PreparedStaffChange } | null = null;
   readonly closing = new AbortController();
+  /** The staff list is on its way to the cloud and must not change now. */
+  isConnecting = false;
   private cloud: CloudClient | null = null;
   private worker: SyncWorker | null = null;
 
@@ -115,6 +119,19 @@ export class CounterApp {
     return answer;
   }
 
+  /** Gives a cloud to a PC that worked alone. */
+  async connectLater(address: string, code: string): Promise<SyncResult> {
+    if (this.isConnecting) throw new RuleError('setupRunning', 'The setup is already running');
+    this.isConnecting = true;
+    try {
+      const answer = await connectLater(this.database, this.keeper, address, code, this.closing.signal);
+      if (answer.kind === 'upToDate') await this.connect();
+      return answer;
+    } finally {
+      this.isConnecting = false;
+    }
+  }
+
   /** The cloud, or null when this PC is not connected to one yet. */
   cloudClient(): CloudClient | null {
     return this.cloud;
@@ -164,10 +181,17 @@ export class CounterApp {
     const sync = readSyncStatus(database);
     const last = this.worker?.lastResult() ?? null;
     const device = isDeviceSetUp(database) ? readDevice(database) : null;
+    const hasNoCloud = isAlone(database);
     return {
       phase: this.isDamaged
         ? 'damaged'
-        : decidePhase(device !== null, people.length > 0, sync.lastSuccessAt, staff !== null, shift !== null),
+        : decidePhase(
+            device !== null,
+            people.length > 0,
+            hasNoCloud || sync.lastSuccessAt !== null,
+            staff !== null,
+            shift !== null,
+          ),
       restaurantName: device?.restaurantName ?? null,
       counterName: device?.numberSeries ?? null,
       today: device && businessDate(this.now(), device.dayEndMinutes),
@@ -176,7 +200,7 @@ export class CounterApp {
       shift,
       openOrders: countOpenOrders(database),
       sync: {
-        connection: connectionOf(last),
+        connection: hasNoCloud ? 'none' : connectionOf(last),
         problem: last && last.kind !== 'upToDate' ? last.code : null,
         waiting: sync.waiting,
         needsReview: sync.needsReview,
@@ -200,16 +224,16 @@ function connectionOf(last: SyncResult | null): CounterStatus['sync']['connectio
   return last.kind === 'upToDate' ? 'online' : 'offline';
 }
 
-/** The first manager may be added only after the staff list of the restaurant was asked for once. */
+/** With a cloud, the first manager may be added only after its staff list was asked for once. */
 function decidePhase(
   isSetUp: boolean,
   hasPeople: boolean,
-  lastSyncAt: string | null,
+  isListKnown: boolean,
   isSignedIn: boolean,
   hasShift: boolean,
 ): CounterPhase {
   if (!isSetUp) return 'setup';
-  if (!hasPeople) return lastSyncAt === null ? 'firstSync' : 'firstManager';
+  if (!hasPeople) return isListKnown ? 'firstManager' : 'firstSync';
   if (!isSignedIn) return 'locked';
   return hasShift ? 'ready' : 'startShift';
 }

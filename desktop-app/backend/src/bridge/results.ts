@@ -39,7 +39,8 @@ export interface CounterStatus {
   readonly shift: OpenShift | null;
   readonly openOrders: number;
   readonly sync: {
-    readonly connection: 'connecting' | 'online' | 'offline';
+    /** `none` means that this PC works alone until a cloud is connected. */
+    readonly connection: 'connecting' | 'online' | 'offline' | 'none';
     /** Why the last sync did not finish, or null. */
     readonly problem: string | null;
     /** Saved changes the cloud has not confirmed yet. */
@@ -72,6 +73,8 @@ export interface ActionResults {
   readonly readStatus: CounterStatus;
   readonly touch: undefined;
   readonly setUp: SetupResult;
+  readonly startWithoutCloud: undefined;
+  readonly connectLater: SyncResult;
   readonly registerWithCode: SyncResult;
   readonly listBackups: readonly BackupFile[];
   readonly openBackup: BackupPreview | null;

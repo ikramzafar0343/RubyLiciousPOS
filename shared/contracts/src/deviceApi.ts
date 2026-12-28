@@ -1,6 +1,6 @@
 import { Type, type Static } from 'typebox';
 import { closed, oneOf, text, textOrNull, uuid, type DeepReadonly } from './schemaParts.ts';
-import { managerProofSchema } from './staffApi.ts';
+import { managerProofSchema, maximumStaff, staffMemberSchema } from './staffApi.ts';
 
 export const devicePaths = {
   setup: '/api/v1/devices/setup',
@@ -15,11 +15,14 @@ const sha256 = Type.String({ pattern: '^[0-9a-f]{64}$' });
 const deviceKind = oneOf(['counter', 'phone']);
 const numberSeries = Type.String({ pattern: '^[A-Z][1-9][0-9]{0,2}$' });
 
-/** The ID and series that a PC chose itself after a backup was put back, and the ones it had before (SYN-21). */
+/**
+ * The ID and series that a PC chose itself, and the ones it had before a backup was put back (SYN-21). A PC
+ * that started without a cloud may have none before.
+ */
 const restoredIdentity = {
   deviceId: uuid,
   numberSeries,
-  previous: Type.Array(Type.Object({ deviceId: uuid, numberSeries }, closed), { minItems: 1, maxItems: 50 }),
+  previous: Type.Array(Type.Object({ deviceId: uuid, numberSeries }, closed), { maxItems: 50 }),
 };
 /** Sent with the old login of the same PC. */
 export const restoredDeviceSchema = Type.Object({ ...restoredIdentity, credentialHash: sha256 }, closed);
@@ -33,6 +36,8 @@ export const setupRequestSchema = Type.Object(
     code: Type.String({ pattern: '^[0-9A-Z]{10}$' }),
     credentialHash: sha256,
     restored: Type.Optional(Type.Object(restoredIdentity, closed)),
+    /** The people of a PC that worked without a cloud until now. Only for a restaurant that has none yet. */
+    staff: Type.Optional(Type.Array(staffMemberSchema, { minItems: 1, maxItems: maximumStaff })),
   },
   closed,
 );

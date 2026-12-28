@@ -72,7 +72,8 @@ export function PaidSale({ sale }: { readonly sale: FinishedSale }): ReactElemen
 function SavedNote({ isNew }: { readonly isNew: boolean }): ReactElement {
   const { sync } = useStatus();
   let text = 'Saved on this PC.';
-  if (isNew && sync.waiting === 0) text = 'Saved. Synced.';
+  if (sync.connection === 'none') text = 'Saved on this PC.';
+  else if (isNew && sync.waiting === 0) text = 'Saved. Synced.';
   else if (isNew && sync.connection === 'offline') text = 'Saved on this PC. It syncs when the internet is back.';
   else if (isNew) text = 'Saved on this PC. Waiting to sync.';
   return (

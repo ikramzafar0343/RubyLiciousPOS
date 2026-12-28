@@ -1,10 +1,17 @@
 import { checkNewPin, checkPermission, createUuidV7, RuleError, type StaffRole } from '@ruby/business-rules';
-import type { ManagerProof, StaffChangeRequest } from '@ruby/contracts';
+import {
+  findStaffChangeProblem,
+  staffProblemTitles,
+  type ManagerProof,
+  type StaffChangeRequest,
+} from '@ruby/contracts';
 import {
   applyStaffList,
   findActiveStaff,
   readStaffLogins,
+  readStaffMembers,
   readStaffVersion,
+  saveStaffHere,
   type SqliteDatabase,
 } from '@ruby/desktop-database';
 import type { CloudClient } from '../../cloud/cloudClient.ts';
@@ -79,7 +86,14 @@ export type StaffChangeResult =
   | { readonly kind: 'saved' }
   | { readonly kind: 'refused' | 'unknown'; readonly code: string; readonly retryAfterSeconds: number };
 
-/** Staff changes need the internet, because the cloud decides. `manager` is null only for the first manager. */
+/** On a PC without a cloud this PC decides, by the same rules. Call it inside a transaction. */
+export function applyStaffChange(database: SqliteDatabase, { staff }: PreparedStaffChange): void {
+  const problem = findStaffChangeProblem(readStaffMembers(database), staff);
+  if (problem) throw new RuleError(problem, staffProblemTitles[problem]);
+  saveStaffHere(database, staff);
+}
+
+/** With a cloud, staff changes need the internet, because the cloud decides. `manager` is null only for the first manager. */
 export async function sendStaffChange(
   database: SqliteDatabase,
   cloud: CloudClient,

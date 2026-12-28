@@ -4,6 +4,8 @@ const names: Readonly<Record<ActionName, true>> = {
   readStatus: true,
   touch: true,
   setUp: true,
+  startWithoutCloud: true,
+  connectLater: true,
   registerWithCode: true,
   listBackups: true,
   openBackup: true,

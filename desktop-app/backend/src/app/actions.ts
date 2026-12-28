@@ -28,6 +28,7 @@ import { changeOrder } from '../features/orders/changeOrder.ts';
 import { saveNewOrder } from '../features/orders/saveNewOrder.ts';
 import { readDashboard } from '../features/reports/dashboard.ts';
 import { readReview, settleReview } from '../features/review/review.ts';
+import { startWithoutCloud } from '../features/setup/workAlone.ts';
 import { setUpCounter } from '../features/setup/setUpCounter.ts';
 import { endShift, moveCash, openDrawer, requireShift, startShift } from '../features/shifts/shifts.ts';
 import { logActivity, type Actor } from '../features/staff/approval.ts';
@@ -54,12 +55,19 @@ export const handlers: Handlers = {
   setUp: async (app, { address, code }) => {
     if (app.status().phase !== 'setup') throw new RuleError('setupNotPossible', 'This PC cannot be set up now');
     const { origin } = readCloudUrl(address);
+    // Saved first. If the app stops after the setup, it must know that this PC has a cloud.
+    saveCloudAddress(app.database, origin);
     const result = await setUpCounter(app.database, app.keeper, origin, code, app.closing.signal);
-    if (result.kind === 'ready') {
-      saveCloudAddress(app.database, origin);
-      await app.connect();
-    }
+    if (result.kind === 'ready') await app.connect();
     return result;
+  },
+  startWithoutCloud: (app) => {
+    if (app.status().phase !== 'setup') throw new RuleError('setupNotPossible', 'This PC cannot be set up now');
+    startWithoutCloud(app.database, app.now());
+  },
+  connectLater: (app, { address, code }) => {
+    requirePermission(app, 'manageSettings');
+    return app.connectLater(readCloudUrl(address).origin, code);
   },
   ...backupActions,
   addFirstManager: (app, { pin, ...person }) => {

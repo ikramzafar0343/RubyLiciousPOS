@@ -6,6 +6,7 @@ import { useStatus } from '@/shared/counter/CounterProvider';
 import { Card, Cards } from '@/shared/ui/Card';
 import { SyncFacts } from '@/shared/ui/ConnectionPill';
 import { BackupCard } from './BackupCard';
+import { ConnectCloudCard } from './ConnectCloudCard';
 import { NewIdentityCard } from './NewIdentityCard';
 import { PrinterCard } from './PrinterCard';
 import styles from './PrinterAndSync.module.css';
@@ -26,6 +27,7 @@ export function PrinterAndSync({ saved, onSaved }: PrinterAndSyncProps): ReactEl
         </p>
         <SyncFacts />
       </Card>
+      {sync.connection === 'none' && <ConnectCloudCard />}
       {sync.problem === 'setupCodeNeeded' && <NewIdentityCard />}
       <BackupCard />
     </Cards>

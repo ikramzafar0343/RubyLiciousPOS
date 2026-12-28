@@ -57,7 +57,8 @@ export async function addRestored(
   await insertRestoredDevice(client, restaurantId, name, request);
   await replaceDevices(client, restaurantId, name, request);
   const { deviceId } = request;
-  await logAccess(client, { restaurantId, action: 'deviceRestored', staffId, deviceId, recordId: null });
+  const action = request.previous.length === 0 ? 'deviceAdded' : 'deviceRestored';
+  await logAccess(client, { restaurantId, action, staffId, deviceId, recordId: null });
   return (await readSetup(client, deviceId)).answer;
 }
 

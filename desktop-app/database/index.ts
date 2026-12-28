@@ -27,17 +27,22 @@ export {
 } from './queries/printJobs.ts';
 export {
   finishSetup,
+  isAlone,
   isDeviceSetUp,
   readEncryptedLogin,
   readPendingSetup,
+  saveConnection,
   savePendingSetup,
+  startAlone,
   type PendingSetup,
 } from './queries/setup.ts';
 export {
   applyStaffList,
   findActiveStaff,
   readStaffLogins,
+  readStaffMembers,
   readStaffVersion,
+  saveStaffHere,
   saveWrongPins,
   type Staff,
   type StaffLogin,

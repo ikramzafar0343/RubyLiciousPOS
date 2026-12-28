@@ -2,6 +2,7 @@ import type { SetupResponse } from '@ruby/contracts';
 import { DatabaseError } from '../connection/databaseError.ts';
 import type { SqliteDatabase } from '../connection/sqliteDatabase.ts';
 import { inTransaction } from '../connection/transaction.ts';
+import { readCloudAddress, saveCloudAddress } from './settings.ts';
 
 export interface PendingSetup {
   readonly codeHash: string;
@@ -10,6 +11,11 @@ export interface PendingSetup {
 
 export function isDeviceSetUp(database: SqliteDatabase): boolean {
   return database.prepare('SELECT 1 FROM device').get() !== undefined;
+}
+
+/** True for a PC that works without a cloud until somebody connects one. */
+export function isAlone(database: SqliteDatabase): boolean {
+  return isDeviceSetUp(database) && readCloudAddress(database) === null;
 }
 
 export function readPendingSetup(database: SqliteDatabase): PendingSetup | undefined {
@@ -38,6 +44,34 @@ export function finishSetup(database: SqliteDatabase, answer: SetupResponse, enc
       )
       .run(answer.deviceId, answer.numberSeries, answer.dayEndMinutes, answer.restaurantName, encryptedLogin);
     database.exec('DELETE FROM pending_setup');
+  });
+}
+
+/** This PC sells without a cloud. It is connected later with `saveConnection`. */
+export function startAlone(
+  database: SqliteDatabase,
+  start: Pick<SetupResponse, 'deviceId' | 'numberSeries' | 'dayEndMinutes' | 'restaurantName'>,
+): void {
+  inTransaction(database, () => {
+    database
+      .prepare(
+        `INSERT INTO device (only_row, device_id, number_series, day_end_minutes, restaurant_name, is_registered)
+                VALUES (1, ?, ?, ?, ?, 0)`,
+      )
+      .run(start.deviceId, start.numberSeries, start.dayEndMinutes, start.restaurantName);
+    // An address that was typed before, without success.
+    database.exec('UPDATE counter_settings SET cloud_address = NULL');
+    database.exec('DELETE FROM pending_setup');
+  });
+}
+
+/** The cloud now knows a PC that started alone. Its name and the end of its day come from the cloud. */
+export function saveConnection(database: SqliteDatabase, address: string, answer: SetupResponse): void {
+  inTransaction(database, () => {
+    database
+      .prepare('UPDATE device SET is_registered = 1, restaurant_name = ?, day_end_minutes = ?')
+      .run(answer.restaurantName, answer.dayEndMinutes);
+    saveCloudAddress(database, address);
   });
 }
 

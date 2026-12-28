@@ -85,6 +85,11 @@ export async function saveStaffMember(client: PoolClient, restaurantId: string, 
   );
 }
 
+/** True when a person changed the list through the cloud. */
+export async function hasStaffChanges(client: PoolClient): Promise<boolean> {
+  return (await client.query('SELECT 1 FROM staff_changes LIMIT 1')).rowCount === 1;
+}
+
 export interface StaffChangeReceipt {
   readonly fingerprint: string;
   readonly staffVersion: string;

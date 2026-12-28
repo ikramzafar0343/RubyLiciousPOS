@@ -1,12 +1,19 @@
 import { createHash } from 'node:crypto';
-import { canonicalJson, type StaffChangeRequest, type StaffChangeResponse, type StaffList } from '@ruby/contracts';
+import {
+  canonicalJson,
+  findStaffChangeProblem,
+  hasManager,
+  staffProblemTitles,
+  type StaffChangeRequest,
+  type StaffChangeResponse,
+  type StaffList,
+} from '@ruby/contracts';
 import type { Pool, PoolClient } from 'pg';
 import { logAccess } from '../../../platform/accessLog.ts';
 import { inRestaurant, lockRestaurant } from '../../../platform/database.ts';
 import { ApiProblem } from '../../../platform/problem.ts';
 import type { VerifiedDevice } from '../../devices/identifyDevice.ts';
 import { requireActiveDevice } from '../../devices/infrastructure/devices.ts';
-import { findStaffChangeProblem, hasManager, type StaffChangeProblem } from '../domain/checkStaffChange.ts';
 import { clearWrongPins } from '../infrastructure/pinAttempts.ts';
 import {
   findStaffChange,
@@ -60,7 +67,7 @@ export async function changeStaff(
     const { staff } = list;
     const staffVersion = createHash('sha256').update(list.staffVersion).update(request.mutationId).digest('hex');
     const problem = findStaffChangeProblem(staff, request.staff);
-    if (problem) throw new ApiProblem(409, problem, problemTitles[problem]);
+    if (problem) throw new ApiProblem(409, problem, staffProblemTitles[problem]);
 
     await saveStaffVersion(client, restaurantId, staffVersion);
     await saveStaffMember(client, restaurantId, request.staff);
@@ -91,10 +98,3 @@ async function findAnswer(
   }
   return { staffVersion: receipt.staffVersion };
 }
-
-const problemTitles: Readonly<Record<StaffChangeProblem, string>> = {
-  staffListFull: 'The staff list is full',
-  pinMissing: 'This person needs a new PIN',
-  lastManager: 'There must always be one manager who can sign in',
-  firstMustBeManager: 'The first person must be a manager',
-};

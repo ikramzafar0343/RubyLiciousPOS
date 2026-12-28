@@ -7,6 +7,7 @@ interface CloudAnswer {
 const words: Readonly<Record<string, string>> = {
   setupCodeInvalid: 'This setup code is not valid any more. Ask for a new one.',
   deviceIdUsed: 'This backup is already in use. Tell your support person.',
+  staffInCloud: 'This cloud already has a staff list, so it is in use by another PC. Use a new, empty cloud.',
   staffNotAllowed: 'Only a manager can do this.',
   pinWrong: 'That is not the right PIN.',
   pinLocked: 'Too many wrong PINs. Wait a little and try again.',

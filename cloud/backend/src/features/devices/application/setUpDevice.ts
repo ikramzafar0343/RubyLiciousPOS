@@ -6,6 +6,7 @@ import { logAccess } from '../../../platform/accessLog.ts';
 import { hasCode, inRestaurant, lockRestaurant } from '../../../platform/database.ts';
 import { ApiProblem } from '../../../platform/problem.ts';
 import { insertDevice, readSetup } from '../infrastructure/devices.ts';
+import { addFirstStaff } from '../../staff/application/addFirstStaff.ts';
 import { addRestored, explain, isAlreadyAdded } from './restoreDevice.ts';
 import {
   findRestaurantBySetupCode,
@@ -31,13 +32,14 @@ export async function setUpDevice(pool: Pool, request: SetupRequest, now: Date):
       if (code.deviceId !== null) {
         const { answer, credentialHash } = await readSetup(client, code.deviceId);
         if (credentialHash !== request.credentialHash) throw setupCodeInvalid();
+        if (request.staff) await addFirstStaff(client, restaurantId, request.staff, true);
         return answer;
       }
       if (code.isExpired || !(await isMakerStillTrusted(client, code))) throw setupCodeInvalid();
 
-      const { credentialHash, restored } = request;
+      const { credentialHash, restored, staff } = request;
       if (restored) {
-        const answer = await setUpRestored(client, restaurantId, code, { ...restored, credentialHash });
+        const answer = await setUpRestored(client, restaurantId, code, { ...restored, credentialHash }, staff);
         await useSetupCode(client, codeHash, restored.deviceId);
         return answer;
       }
@@ -60,15 +62,21 @@ export async function setUpDevice(pool: Pool, request: SetupRequest, now: Date):
   }
 }
 
-/** A backup put back on another PC. The manager who made the code decided that this PC takes over. */
+/**
+ * A PC that already sells: with a backup of another PC, or without a cloud until now. Whoever made the code
+ * decided that it joins.
+ */
 async function setUpRestored(
   client: PoolClient,
   restaurantId: string,
   code: SetupCode,
   request: RestoredDevice,
+  staff: SetupRequest['staff'],
 ): Promise<SetupResponse> {
   if (code.kind !== 'counter') throw setupCodeInvalid();
-  if (await isAlreadyAdded(client, request)) return (await readSetup(client, request.deviceId)).answer;
+  const isRepeated = await isAlreadyAdded(client, request);
+  if (staff) await addFirstStaff(client, restaurantId, staff, isRepeated);
+  if (isRepeated) return (await readSetup(client, request.deviceId)).answer;
   return addRestored(client, restaurantId, code.deviceName, code.createdBy, request);
 }
 

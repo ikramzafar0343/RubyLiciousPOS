@@ -23,6 +23,7 @@ test('a new PC is set up, gets its first manager and starts a shift', async () =
   const { page } = counter;
   const code = await setupCodeFor(shop);
   await counter.picture('01-setup');
+  await counter.button('I have a cloud address and a code').click();
   await page.getByLabel('Cloud address').fill(shop.address);
   await page.getByLabel('Setup code').fill(code);
   await counter.button('Connect this PC').click();

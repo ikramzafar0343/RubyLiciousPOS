@@ -78,11 +78,13 @@ export async function prepareOwnLogin(database: SqliteDatabase, keeper: SecretKe
   return login;
 }
 
-async function register(
+/** Sends the ID that this PC chose itself. `save` keeps the answer. */
+export async function register(
   database: SqliteDatabase,
   keeper: SecretKeeper,
   signal: AbortSignal,
   send: Send,
+  save: (answer: SetupResponse) => void = () => saveRegistered(database, true),
 ): Promise<SyncResult> {
   const credentialHash = sha256(await prepareOwnLogin(database, keeper));
   for (let tries = 1; ; tries += 1) {
@@ -93,7 +95,7 @@ async function register(
     }));
     const answer = await send({ deviceId, numberSeries, credentialHash, previous }, signal);
     if (answer.kind === 'ok') {
-      saveRegistered(database, true);
+      save(answer.body);
       return { kind: 'upToDate' };
     }
     if (answer.kind === 'refused' && answer.code === 'numberSeriesTaken' && tries < 5) {

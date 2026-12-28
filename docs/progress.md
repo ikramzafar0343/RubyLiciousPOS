@@ -13,6 +13,7 @@ Updated 28 December 2026.
 - Two counters changing the same thing. The cloud settles it by the table in `docs/rules/07`. What it cannot settle goes to a manager under Settings, Needs review. No money record is lost.
 - Setting up a counter with a code that works once and for 10 minutes. The counter gets its own number series (D1, D2 and so on).
 - Staff list, PINs and roles. Changes are made online with a manager's PIN, and every counter downloads them.
+- Starting a PC without any server, and connecting a cloud later. Until then this PC keeps the staff list itself.
 - PIN login on the counter, also offline. Blocking a lost device.
 - The counter app as a window (Electron) with all screens of the approved design: login, start shift, Sale, Orders, Products, Stock, Dashboard, Shift and Settings. First setup and the first manager have screens too. The design has no picture of those two, so they use the same style.
 - Editing, cancelling and deleting orders, refunds, manager approval with a PIN, shifts with cash in and out, menu with photos, stock, dashboard, receipt words and the activity record.
@@ -105,6 +106,23 @@ Two real counter databases, the real API and PostgreSQL. Three of these also run
 
 The second reviewer checked this part twice. The first check found 8 problems and the second found 3 small ones. All 11 are fixed and tested, but the last 3 fixes have no further review.
 
+## Working without a cloud, test results
+
+The owner asked on 28 December 2026 to start without an online server and to connect one later.
+
+| Test | Result |
+|---|---|
+| New PC without any server: first manager, shift, cash sale, new cashier | Works, in the real app |
+| 35 orders sold alone by two people, then a cloud | All in the cloud, same total, each with the right person, also one who had left |
+| Connection cut at 4 places while connecting, app restarted, a cashier added in between | One device, everyone and every order in the cloud |
+| Cloud already in use, wrong code, wrong address | Refused. Nothing changes, and the PC goes on alone |
+| Backup of a PC that works alone, put back and then connected | Works |
+| Wrong manager PIN, easy PIN, PIN in use, last manager, second "first manager" | Refused as with a cloud |
+
+- A PC that started alone chooses its own number series, such as F61. The cloud gives D and M.
+- Two PCs that both started alone cannot join the same cloud. The second one must be set up with a code.
+- While a PC works alone, its data is only on that PC and in its backups.
+
 ## Backup and restore test results
 
 | Test | Result |
@@ -160,7 +178,9 @@ On 28 December 2026 the owner installed it on a real Windows 11 PC and the setup
 
 The installer is **not signed**, because signing needs a certificate in the owner's name. Windows shows a warning before it installs. An updated version is installed by hand with a new setup file.
 
-## Test server on Render
+## Test server on Render (not used)
+
+The owner decided on 28 December 2026 not to use Render. The files stay as an example until another host is chosen.
 
 `render.yaml` and `cloud/backend/src/app/startOnRender.ts` start a test server on Render's free plan. Tested on this machine with a real, empty PostgreSQL 18 and a login that is not a superuser. **It has not run on Render yet.**
 
@@ -211,7 +231,9 @@ Only Render itself can prove these: the certificate of its database, the visitor
 ## Decisions to confirm
 
 - Managers use 6-digit PINs and cashiers use 4 digits. The rules recommend this.
-- Staff can be added or changed only when the counter is online.
+- With a cloud, staff can be added or changed only when the counter is online.
+- The business day ends at 04:00 on a PC that works alone.
+- Additions to the design for working alone: "Start on this PC" at the first start, "On this PC" instead of Online, and the Connect a cloud card in Settings.
 - An order with a total of zero is refused, because a paid order must have a payment. Free staff meals would need their own rule.
 - One order can have at most 100 different lines, so that every order fits in one sync request.
 - An order with a detail that the cloud would refuse, such as a name that is too long, is refused on the PC before it is saved. The screen limits what can be typed.
@@ -222,5 +244,6 @@ Only Render itself can prove these: the certificate of its database, the visitor
 
 ## Next
 
-1. An online server, then the full setup on a real Windows PC.
-2. The printer test sheet with the shop's own printer.
+1. Start and sell on a real Windows PC without a server.
+2. Choose a host for the cloud, then connect the PC.
+3. The printer test sheet with the shop's own printer.

@@ -38,7 +38,7 @@ pnpm build:app
 pnpm start:app
 ```
 
-The app first asks for the address of the cloud server and a setup code, so start the cloud server first. After that it also works without internet.
+"Start on this PC" needs no server. A manager can connect a cloud later in Settings, Printer and sync. The staff and all orders are then sent there. To join a cloud at once, start the cloud server first and use its address and a setup code.
 
 ## Make the Windows installer
 

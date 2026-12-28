@@ -14,7 +14,7 @@ import styles from './ConnectionPill.module.css';
 export function ConnectionPill(): ReactElement {
   const { sync, printer } = useStatus();
   const [isOpen, setIsOpen] = useState(false);
-  const name = { online: 'Online', offline: 'Offline', connecting: 'Connecting' }[sync.connection];
+  const name = { online: 'Online', offline: 'Offline', connecting: 'Connecting', none: 'On this PC' }[sync.connection];
   return (
     <>
       <button
@@ -26,7 +26,9 @@ export function ConnectionPill(): ReactElement {
       >
         <span aria-hidden="true" className={classNames(styles['dot'], sync.connection === 'online' && styles['on'])} />
         {name}
-        {sync.waiting > 0 && <span className={styles['waiting']}>{sync.waiting} waiting</span>}
+        {sync.waiting > 0 && sync.connection !== 'none' && (
+          <span className={styles['waiting']}>{sync.waiting} waiting</span>
+        )}
         {mustCheckPrinter(printer) && <span className={styles['check']}>Check printer</span>}
       </button>
       {isOpen && (
@@ -80,14 +82,20 @@ export function SyncFacts(): ReactElement {
         </p>
       )}
       <p className={styles['help']}>
-        Everything is saved on this PC first. Orders, shifts, products and stock are then sent to the cloud and to the
-        other counters.
+        {sync.connection === 'none'
+          ? 'Everything is saved only on this PC. Make a second copy of the backups in Settings, Printer and sync. A manager can connect a cloud there later.'
+          : 'Everything is saved on this PC first. Orders, shifts, products and stock are then sent to the cloud and to the other counters.'}
       </p>
     </div>
   );
 }
 
 const connectionText = (connection: CounterStatus['sync']['connection']): string =>
-  ({ online: 'Online', offline: 'Offline, you can keep selling', connecting: 'Connecting' })[connection];
+  ({
+    online: 'Online',
+    offline: 'Offline, you can keep selling',
+    connecting: 'Connecting',
+    none: 'Not needed, no cloud yet',
+  })[connection];
 
 const lastSynced = (instant: string): string => `${dayOf(instant)}, ${timeOf(instant)}`;

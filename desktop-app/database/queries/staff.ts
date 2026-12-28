@@ -1,5 +1,5 @@
 import type { StaffRole } from '@ruby/business-rules';
-import type { SavedPin, StaffList } from '@ruby/contracts';
+import type { SavedPin, StaffList, StaffMember } from '@ruby/contracts';
 import type { SqliteDatabase } from '../connection/sqliteDatabase.ts';
 import { inTransaction } from '../connection/transaction.ts';
 
@@ -56,24 +56,53 @@ export function readStaffVersion(database: SqliteDatabase): string {
   return row.version;
 }
 
+/** Everyone, also people who left, because old orders name them. */
+export function readStaffMembers(database: SqliteDatabase): StaffMember[] {
+  const rows = database
+    .prepare(
+      `SELECT staff_id AS staffId, name, role, is_active AS isActive, pin_salt AS salt, pin_hash AS hash
+       FROM staff ORDER BY name, staff_id`,
+    )
+    .all() as Array<Staff & { isActive: number; salt: string | null; hash: string | null }>;
+  return rows.map(({ isActive, salt, hash, ...row }) => ({
+    ...row,
+    isActive: isActive === 1,
+    pin: salt !== null && hash !== null ? { salt, hash } : null,
+  }));
+}
+
+const saveMember = `
+  INSERT INTO staff (staff_id, name, role, is_active, pin_salt, pin_hash) VALUES (?, ?, ?, ?, ?, ?)
+  ON CONFLICT (staff_id) DO UPDATE SET
+    name = excluded.name, role = excluded.role, is_active = excluded.is_active,
+    wrong_pins = CASE WHEN pin_hash IS excluded.pin_hash THEN wrong_pins ELSE 0 END,
+    locked_until = CASE WHEN pin_hash IS excluded.pin_hash THEN locked_until END,
+    pin_salt = excluded.pin_salt, pin_hash = excluded.pin_hash`;
+
+const memberValues = ({ staffId, name, role, isActive, pin }: StaffMember): Array<string | number | null> => [
+  staffId,
+  name,
+  role,
+  isActive ? 1 : 0,
+  pin?.salt ?? null,
+  pin?.hash ?? null,
+];
+
+/** Changes one person on a PC that has no cloud yet. A null PIN keeps the present one. */
+export function saveStaffHere(database: SqliteDatabase, member: StaffMember): void {
+  const before = readStaffMembers(database).find(({ staffId }) => staffId === member.staffId);
+  database.prepare(saveMember).run(...memberValues({ ...member, pin: member.pin ?? before?.pin ?? null }));
+}
+
 /**
  * Makes this PC's list the same as the cloud's. Nobody is erased, because old orders name them. Waits caused
  * by wrong PINs stay unless the PIN itself is new.
  */
 export function applyStaffList(database: SqliteDatabase, list: StaffList): void {
-  const save = database.prepare(
-    `INSERT INTO staff (staff_id, name, role, is_active, pin_salt, pin_hash) VALUES (?, ?, ?, ?, ?, ?)
-     ON CONFLICT (staff_id) DO UPDATE SET
-       name = excluded.name, role = excluded.role, is_active = excluded.is_active,
-       wrong_pins = CASE WHEN pin_hash IS excluded.pin_hash THEN wrong_pins ELSE 0 END,
-       locked_until = CASE WHEN pin_hash IS excluded.pin_hash THEN locked_until END,
-       pin_salt = excluded.pin_salt, pin_hash = excluded.pin_hash`,
-  );
+  const save = database.prepare(saveMember);
   inTransaction(database, () => {
     database.exec('UPDATE staff SET is_active = 0');
-    for (const { staffId, name, role, isActive, pin } of list.staff) {
-      save.run(staffId, name, role, isActive ? 1 : 0, pin?.salt ?? null, pin?.hash ?? null);
-    }
+    for (const member of list.staff) save.run(...memberValues(member));
     database.prepare('UPDATE sync_state SET staff_version = ?').run(list.staffVersion);
   });
 }

@@ -52,7 +52,7 @@ The most important file. A mistake here loses or repeats money.
 - **SYN-18 MUST** An app that is too old still sells and keeps its entries. It asks for an update before syncing. [P]
 - **SYN-19 MUST** The cloud issues each device's ID and number series during setup. Two devices never share one. [P]
 - **SYN-20 MUST** A blocked device can no longer download. Its unsent sales can be uploaded only into review. [P]
-- **SYN-21 MUST** A restored or reinstalled device starts a new sync identity and number series (for example `D2`), because its old counters may repeat. This works offline and is registered on the next connection. [P]
+- **SYN-21 MUST** A restored or reinstalled device starts a new sync identity and number series (for example `D2`), because its old counters may repeat. This works offline and is registered on the next connection. A PC that was started without a cloud (owner decision, 28 December 2026) also chooses its own ID and series, and the cloud takes them over when it is connected. [P]
 
 ## Proof required before real use
 
