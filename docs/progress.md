@@ -64,8 +64,14 @@ The tests in `tests/screens/phone*.screen.ts` open the real, built app in Chromi
 | What the offline store of the app holds | Only the app itself. No orders, no logins |
 | Database step 11 on the PC, forced to fail in the packed app | The backup is put back |
 | Every screen on 390 and 360 px wide | No sideways scrolling, nothing cut off, buttons at least 44 px high |
-| Automatic check of colours, labels and roles (axe, WCAG 2.2 AA) | No problem found on 16 views |
-| JavaScript for the first screen | 139 KB with Brotli. The limit is 150 KB |
+| Side menu | A manager sees 9 parts, a cashier 4, also when the address of another part is opened. Back closes it |
+| Dashboard | Zero before the first sale, then the same cash, orders and dishes as were sold |
+| Products: price in the list, new product with photo, sold out, delete, undo | Works. The sale uses the new price at once |
+| Stock: add, count, undo, running low, and a cashier with a manager's PIN | Works |
+| Receipt words, staff and activity | Works |
+| Version 0.4.0 opened over the data of 0.3.0, with the web files of both install files | Orders, open order, shift and PIN were still there. Not tried by Android's own installer |
+| Automatic check of colours, labels and roles (axe, WCAG 2.2 AA) | No problem found on 29 views |
+| JavaScript for the first screen | 141 KB with Brotli. The limit is 150 KB |
 | Tap on a dish until it shows, processor 4 times slower | 37 ms at most. The app opened in 0.5 seconds |
 
 ## Sync test results
@@ -240,13 +246,21 @@ Only Render itself can prove these: the certificate of its database, the visitor
 - Discounts (SEC-15). The limit above which a manager must approve is not decided.
 - Tax calculation. It waits for the owner's answers in `docs/rules/13-tax.md`.
 
+## Known limits of the Android app
+
+- It works alone: it does not see the orders of the counter, and the counter does not see its orders.
+- There is no copy of its orders. Removing the app, clearing its data or losing the phone loses them.
+- Products and prices are changed on the phone itself. They are not sent to the counter or to another phone.
+- Choosing a photo from the phone's gallery was not tried on a real phone yet.
+- Updates are installed by hand with a new file.
+
 ## Known limits of the phone app
 
 - PINs that were saved before counter version 0.3.0 do not work on phones. A manager types them again in the counter app.
 - A new phone reads the whole history once when it is set up. It keeps only open orders and the last 7 days.
-- The words on a receipt printed by a phone are fixed. The words that a manager changes on the counter are not sent to phones.
+- The words on a receipt are changed on each phone by a manager. They are not sent between the counter and phones.
 - Each phone has its own cash and its own shift.
-- Products, stock and the dashboard are only in the counter app, as in the approved design.
+- The dashboard counts only the orders that are on this phone. A phone of a shop with a cloud keeps only the last 7 days.
 - It syncs only while it is open. Chrome cannot promise more.
 
 ## Known limits of sync
@@ -273,7 +287,9 @@ Only Render itself can prove these: the certificate of its database, the visitor
 - An order with a detail that the cloud would refuse, such as a name that is too long, is refused on the PC before it is saved. The screen limits what can be typed.
 - Additions to the design for printing: choosing the printer, paper width, test page, shift report and drawer in Settings, an address on the receipt, print buttons and paper states on an order, "Check printer" and "Did it print?", and an Open drawer button on Shift.
 - Other additions to the design: a sign on every screen that opens the internet, sync and printer facts, a reason when an order is cancelled, deleted or refunded, a question before a shift is closed, a second typing of a new PIN, a Save button for the receipt words, the Backups card and restore screens, the Needs review page and its red line on an order, and a warning when stock is below zero.
-- Additions to the design for the phone: the page "This phone" with internet, shift, cash in and out, printer and update, the setup screens, the question before locking when orders wait, and the print buttons.
+- Additions to the design for a phone that works alone: "Start on this phone", the first manager, "Saved on this phone" instead of the sync facts, and the Staff screen.
+- Additions that the owner asked for on 28 December 2026: a side menu on the phone, an opening screen with the logo, loading screens, and Dashboard, Products, Stock, Shift, Staff, Activity and Settings on the phone. They follow the counter's approved design. A cashier sees Sale, Orders, Stock and Shift. The shift and the staff moved from "This phone" to their own screens.
+- Additions to the design for the phone: the page "This phone" with internet, printer and update, the setup screens, the question before locking when orders wait, and the print buttons.
 - A product or a stock item is deleted without a question, and Undo puts it back.
 - A cashier can count stock and take cash out only with a manager's PIN.
 
@@ -281,5 +297,5 @@ Only Render itself can prove these: the certificate of its database, the visitor
 
 1. Start and sell on a real Windows PC without a server.
 2. Choose a host for the cloud, then connect the PC.
-3. The phone app on a real Android phone (gates G1 to G6 in `docs/rules/04`). It needs the cloud.
+3. The Android app on a real phone with the shop's Bluetooth printer (gates G1, G2, G4, G5 and G6 in `docs/rules/04`). G3 needs the cloud.
 4. The printer test sheet with the shop's own printers.

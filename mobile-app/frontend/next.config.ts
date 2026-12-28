@@ -1,4 +1,5 @@
 import type { NextConfig } from 'next';
+import app from './package.json' with { type: 'json' };
 
 const root = new URL('../..', import.meta.url).pathname;
 
@@ -9,6 +10,7 @@ const config: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
   devIndicators: false,
+  env: { appVersion: app.version },
   images: { unoptimized: true },
   transpilePackages: [
     '@ruby/business-rules',

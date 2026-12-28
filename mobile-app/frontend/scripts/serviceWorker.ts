@@ -22,8 +22,6 @@ interface ServiceWorkerScope {
 
 const worker = globalThis as unknown as ServiceWorkerScope;
 const cacheName = 'ruby-licious-pos-app';
-const databaseName = 'ruby-licious-pos';
-const savedPicture = /^\/saved-pictures\/([0-9a-f-]{36})\.webp$/;
 
 /** The present and the next version share one cache, because a file is kept under its address and its content. */
 const keyOf = (path: string, hash: string): string => `${path}?v=${hash}`;
@@ -38,9 +36,7 @@ worker.addEventListener('fetch', (event) => {
   const { request } = event;
   const { origin, pathname } = new URL(request.url);
   if (request.method !== 'GET' || origin !== worker.location.origin || pathname.startsWith('/api/')) return;
-  const picture = savedPicture.exec(pathname)?.[1];
-  if (picture !== undefined) event.respondWith(readSavedPicture(picture));
-  else if (request.mode === 'navigate') event.respondWith(answer('/', request));
+  if (request.mode === 'navigate') event.respondWith(answer('/', request));
   else if (pathname in appFiles) event.respondWith(answer(pathname, request));
 });
 
@@ -81,43 +77,4 @@ async function removeOldVersions(): Promise<void> {
 async function hashOf(content: ArrayBuffer): Promise<string> {
   const bytes = new Uint8Array(await crypto.subtle.digest('SHA-256', content));
   return Array.from(bytes.subarray(0, 10), (byte) => byte.toString(16).padStart(2, '0')).join('');
-}
-
-/** Pictures that staff added come from the phone's own database, where sync puts them. */
-async function readSavedPicture(pictureId: string): Promise<Response> {
-  try {
-    const database = await openDatabase();
-    try {
-      const saved = await readOne(database, pictureId);
-      if (saved === undefined) return new Response(null, { status: 404 });
-      return new Response(saved.image, { headers: { 'content-type': 'image/webp' } });
-    } finally {
-      database.close();
-    }
-  } catch {
-    return new Response(null, { status: 404 });
-  }
-}
-
-function openDatabase(): Promise<IDBDatabase> {
-  return new Promise((resolve, reject) => {
-    const request = indexedDB.open(databaseName);
-    request.onsuccess = () => {
-      const database = request.result;
-      // The app may bring a newer database. This worker must never stand in its way (PWA-14).
-      database.onversionchange = () => database.close();
-      resolve(database);
-    };
-    // Only the app creates the database.
-    request.onupgradeneeded = () => request.transaction?.abort();
-    request.onerror = () => reject(new Error('The database cannot be opened'));
-  });
-}
-
-function readOne(database: IDBDatabase, pictureId: string): Promise<{ readonly image: ArrayBuffer } | undefined> {
-  return new Promise((resolve, reject) => {
-    const request = database.transaction('pictures').objectStore('pictures').get(pictureId);
-    request.onsuccess = () => resolve(request.result as { readonly image: ArrayBuffer } | undefined);
-    request.onerror = () => reject(new Error('The picture cannot be read'));
-  });
 }

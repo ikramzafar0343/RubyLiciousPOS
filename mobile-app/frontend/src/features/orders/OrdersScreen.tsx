@@ -29,7 +29,7 @@ export default function OrdersScreen({ place }: { readonly place: Place }): Reac
 
   const orders = useMemo(() => (value ? newestFirst([...value.open, ...value.finished]) : null), [value]);
   const shown = orders?.filter((order) => stage === 'all' || order.stage === stage) ?? [];
-  const chosen = orders?.find(({ orderId }) => orderId === place.orderId);
+  const chosen = orders?.find(({ orderId }) => orderId === place.recordId);
   const buttons = {
     actions,
     onOpen: (request: { kind: 'papers' | 'edit' | 'cancel' | 'delete'; order: OrderView }) =>

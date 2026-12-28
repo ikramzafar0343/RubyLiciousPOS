@@ -5,6 +5,7 @@ import {
   applyMenuItems,
   applyOrder,
   applyStaffList,
+  applyStock,
   changeSync,
   confirmEntry,
   isTooOld,
@@ -55,7 +56,11 @@ export const phoneSyncStore = (database: IDBDatabase, now: () => Date): SyncStor
 
 /** A sale can be saved between two requests, so the check and the saving are one transaction (SYN-12). */
 async function savePage(tables: Transaction, page: ChangesResponse, now: Date): Promise<boolean> {
-  const recordIds = [...page.orders.map(({ orderId }) => orderId), ...page.menuItems.map((item) => item.menuItemId)];
+  const recordIds = [
+    ...page.orders.map(({ orderId }) => orderId),
+    ...page.menuItems.map(({ menuItemId }) => menuItemId),
+    ...page.stockItems.map(({ stockItemId }) => stockItemId),
+  ];
   for (const recordId of recordIds) if (await isWaiting(tables, recordId)) return false;
 
   const { deviceId, dayEndMinutes } = await readDevice(tables);
@@ -66,7 +71,7 @@ async function savePage(tables: Transaction, page: ChangesResponse, now: Date): 
     if (isKept) await applyOrder(tables, order, deviceId);
   }
   await applyMenuItems(tables, page.menuItems);
-  // Stock is not shown on phones, so it is not kept here.
+  await applyStock(tables, page.stockItems, page.stockMovements);
   await changeSync(tables, { feedPosition: page.nextPosition, feedMark: page.nextMark });
   return true;
 }

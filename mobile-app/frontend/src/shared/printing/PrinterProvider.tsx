@@ -5,7 +5,9 @@ import type { ReactElement, ReactNode } from 'react';
 import { createUuidV7 } from '@ruby/business-rules';
 import type { PaperKind } from '@ruby/mobile-backend/bridge';
 import type { SerialPrinter } from '@ruby/mobile-backend/printing';
+import { androidBridge } from '@/shared/phone/androidApp';
 import { ask } from '@/shared/phone/bridge';
+import { androidSerial } from './androidSerial';
 
 export interface PrinterState {
   /** `unsupported`: this Chrome cannot reach a Bluetooth printer. `none`: nobody chose one yet. */
@@ -28,7 +30,10 @@ const PrinterContext = createContext<Printer | null>(null);
 let loading: Promise<{ readonly printer: SerialPrinter; readonly code: PrintingCode }> | null = null;
 type PrintingCode = typeof import('@ruby/mobile-backend/printing');
 const load = () =>
-  (loading ??= import('@ruby/mobile-backend/printing').then((code) => ({ code, printer: new code.SerialPrinter() })));
+  (loading ??= import('@ruby/mobile-backend/printing').then((code) => {
+    const bridge = androidBridge();
+    return { code, printer: bridge ? new code.SerialPrinter(androidSerial(bridge)) : new code.SerialPrinter() };
+  }));
 
 export function PrinterProvider({ children }: { readonly children: ReactNode }): ReactElement {
   const [present, setPresent] = useState<PrinterState>({ state: 'unknown', problem: null, isPrinting: false });

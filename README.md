@@ -52,6 +52,17 @@ The cloud server gives out the phone app, so the app and the server have one add
 
 Printing needs a Bluetooth printer and Chrome 138 or later. Block a lost phone in the same way as a lost counter.
 
+## Make the Android install file
+
+The APK holds the whole phone app and works without a server. It then has its own manager, staff and orders, and no other device sees them.
+
+1. Install Java 21, Gradle 8.14.9 and the Android SDK (platform 36, build tools 36.0.0), and set `ANDROID_HOME`.
+2. Set `RUBY_ANDROID_KEY_FILE` to the signing key and `RUBY_ANDROID_KEY_PASSWORD` to its password. The key is not in this repository. Every update needs the same key.
+3. Raise the version in `mobile-app/frontend/package.json`. Android refuses an older version.
+4. Run `pnpm build:android`. The file is `mobile-app/android/app/build/outputs/apk/release/app-release.apk`.
+
+`pnpm build:android:test` makes a version for tests without the key. It cannot be installed over the real app.
+
 ## Make the Windows installer
 
 ```

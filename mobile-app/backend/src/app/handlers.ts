@@ -1,10 +1,8 @@
 import { businessDate, RuleError } from '@ruby/business-rules';
-import type { ManagerProof } from '@ruby/contracts';
 import {
   findOrder,
   read,
   readDrawerMoney,
-  readMenu,
   readOrderLists,
   readOrdersInReview,
   readDevice,
@@ -15,25 +13,16 @@ import { changeOrder } from '../features/orders/changeOrder.ts';
 import { saveNewOrder } from '../features/orders/saveNewOrder.ts';
 import { finishPrint, readPrints, startPrint } from '../features/printing/prints.ts';
 import { setUpPhone } from '../features/setup/setUpPhone.ts';
+import { startAlone } from '../features/setup/startAlone.ts';
 import { endShift, moveCash, requireShift, startShift } from '../features/shifts/shifts.ts';
-import type { Actor } from '../features/staff/approval.ts';
+import { changeStaffHere } from '../features/staff/changeStaff.ts';
+import { actorOf } from './actorOf.ts';
 import type { PhoneApp } from './phoneApp.ts';
+import { shopHandlers } from './shopHandlers.ts';
 
-type Handlers = {
+export type Handlers = {
   readonly [Name in ActionName]: (app: PhoneApp, input: ActionInputs[Name]) => Promise<ActionResults[Name]>;
 };
-
-/** A wrong manager PIN, or a person who has to wait after too many of them. */
-export class PinRefused extends Error {
-  readonly code: string;
-  readonly waitSeconds: number;
-
-  constructor(kind: 'pinWrong' | 'locked', waitSeconds: number) {
-    super(kind === 'pinWrong' ? 'Wrong PIN. Try again' : 'Too many wrong PINs');
-    this.code = kind;
-    this.waitSeconds = waitSeconds;
-  }
-}
 
 /** Every action checks here who is signed in and what that person may do. The screen is never trusted. */
 export const handlers: Handlers = {
@@ -50,6 +39,15 @@ export const handlers: Handlers = {
     const result = await setUpPhone(app.database, app.cloud, code, app.closing.signal);
     if (result.kind === 'ready') await app.connect();
     return result;
+  },
+  startAlone: async (app) => {
+    await startAlone(app.database, app.now());
+    return undefined;
+  },
+  saveStaff: async (app, { form, manager }) => {
+    if (manager) await actorOf(app, manager);
+    await changeStaffHere(app.database, app.session, form, manager !== null, app.now());
+    return undefined;
   },
   signIn: async (app, { staffId, pin }) => {
     const result = await app.session.signIn(staffId, pin);
@@ -95,10 +93,7 @@ export const handlers: Handlers = {
     return answer;
   },
 
-  readMenu: async (app) => {
-    await app.session.requireStaff();
-    return read(app.database, readMenu);
-  },
+  ...shopHandlers,
   readCart: async (app) => {
     await app.session.requireStaff();
     return read(app.database, (tables) => tables.setting('cart'));
@@ -168,12 +163,3 @@ export const handlers: Handlers = {
     return undefined;
   },
 };
-
-/** Checks the manager's PIN again for every action, also when it is only a repeat. */
-async function actorOf(app: PhoneApp, proof: ManagerProof | null): Promise<Actor> {
-  const staff = await app.session.requireStaff();
-  if (!proof) return { staff, manager: null };
-  const check = await app.session.checkManager(proof.staffId, proof.pin);
-  if (check.kind !== 'right') throw new PinRefused(check.kind, check.waitSeconds);
-  return { staff, manager: check.staff };
-}

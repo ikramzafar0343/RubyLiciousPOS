@@ -1,23 +1,33 @@
 'use client';
 
-import { useState, type ReactElement, type ReactNode } from 'react';
-import { Button, classNames, Dialog } from '@ruby/design';
-import { countText, initialsOf } from '@ruby/orders';
-import { goTo, replaceWith } from '@/shared/navigation/useView';
-import { ask } from '@/shared/phone/bridge';
+import type { ReactElement, ReactNode } from 'react';
+import { classNames, Icon } from '@ruby/design';
+import { initialsOf } from '@ruby/orders';
+import { goTo, useView } from '@/shared/navigation/useView';
 import { useStaff, useStatus } from '@/shared/phone/PhoneProvider';
 import styles from './Header.module.css';
+import { useLock } from './useLock';
 
 interface HeaderProps {
   readonly title: string;
   readonly children?: ReactNode;
 }
 
+/** The top of every part of the app: the side menu, its name, the lock and the true state of the phone. */
 export function Header({ title, children }: HeaderProps): ReactElement {
+  const { view } = useView();
   return (
     <header className={styles['header']}>
       <div className={styles['top']}>
-        <img src="/logo.webp" alt="" width={52} height={52} />
+        <button
+          type="button"
+          aria-label="Open menu"
+          aria-haspopup="dialog"
+          className={styles['menu']}
+          onClick={() => goTo(view, 'modules')}
+        >
+          <Icon name="menu" size={24} weight={1.8} />
+        </button>
         <h1 className={styles['title']}>{title}</h1>
         <LockButton />
         <ConnectionPill />
@@ -27,44 +37,20 @@ export function Header({ title, children }: HeaderProps): ReactElement {
   );
 }
 
-const lock = (): void => {
-  replaceWith('menu');
-  void ask('signOut', null);
-};
-
-/** Locks at once. Only orders that still wait for the internet need a word first (PWA-19). */
 function LockButton(): ReactElement {
   const { name } = useStaff();
-  const { sync } = useStatus();
-  const [isAsking, setIsAsking] = useState(false);
+  const { press, question } = useLock();
   return (
     <>
       <button
         type="button"
         aria-label={`Lock, ${name}, ${initialsOf(name)}`}
         className={styles['person']}
-        onClick={() => (sync.waiting > 0 ? setIsAsking(true) : lock())}
+        onClick={press}
       >
         {initialsOf(name)}
       </button>
-      {isAsking && (
-        <Dialog title="Lock this phone?" onClose={() => setIsAsking(false)}>
-          <div className={styles['ask']}>
-            <p>
-              {countText(sync.waiting, 'change is', 'changes are')} saved on this phone and not synced yet. Locking
-              deletes nothing. They sync when the app is open and the internet works.
-            </p>
-            <div className={styles['buttons']}>
-              <Button size="large" isWide onClick={() => setIsAsking(false)}>
-                Stay
-              </Button>
-              <Button look="ink" size="large" isWide onClick={lock}>
-                Lock
-              </Button>
-            </div>
-          </div>
-        </Dialog>
-      )}
+      {question}
     </>
   );
 }
@@ -73,11 +59,13 @@ function LockButton(): ReactElement {
 function ConnectionPill(): ReactElement {
   const { sync, printer } = useStatus();
   const isOnline = sync.connection === 'online';
-  const name = { online: 'Online', offline: 'Offline', connecting: 'Connecting' }[sync.connection];
+  const name = { none: 'This phone', online: 'Online', offline: 'Offline', connecting: 'Connecting' }[sync.connection];
+  // Without a cloud nothing waits: the phone itself is the place where everything is kept.
+  const waiting = sync.connection === 'none' ? 0 : sync.waiting;
   const mustCheck = sync.needsReview > 0 || printer.toCheck > 0;
   const label = [
     name,
-    sync.waiting > 0 ? `${sync.waiting} waiting to sync` : '',
+    waiting > 0 ? `${waiting} waiting to sync` : '',
     printer.toCheck > 0 ? 'Check printer' : '',
     sync.needsReview > 0 ? 'Needs review' : '',
   ].filter((part) => part !== '');
@@ -90,7 +78,7 @@ function ConnectionPill(): ReactElement {
     >
       <span aria-hidden="true" className={classNames(styles['dot'], isOnline && styles['on'])} />
       {mustCheck ? 'Check' : name}
-      {sync.waiting > 0 && <b className={styles['waiting']}>{sync.waiting}</b>}
+      {waiting > 0 && <b className={styles['waiting']}>{waiting}</b>}
     </button>
   );
 }

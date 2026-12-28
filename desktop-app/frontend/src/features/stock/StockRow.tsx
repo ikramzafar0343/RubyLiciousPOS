@@ -1,8 +1,7 @@
 import type { ReactElement } from 'react';
 import { formatStockAmount, stockLevel, stockUnit } from '@ruby/business-rules';
 import type { StockItem } from '@ruby/desktop-backend/bridge';
-import { classNames, Icon, IconButton, Stepper } from '@ruby/design';
-import { StockBadge } from '@/shared/ui/StockBadge';
+import { classNames, Icon, IconButton, Stepper, StockBadge } from '@ruby/design';
 import styles from './StockRow.module.css';
 
 interface StockRowProps {

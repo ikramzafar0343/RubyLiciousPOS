@@ -1,0 +1,64 @@
+.none {
+  color: var(--text-muted);
+}
+
+.list {
+  list-style: none;
+}
+
+.dish {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 0;
+}
+
+.dishWords {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.dishName {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.bar {
+  display: block;
+  height: 10px;
+  margin-top: 6px;
+  border-radius: 5px;
+  background: var(--column);
+}
+
+.fill {
+  display: block;
+  height: 10px;
+  border-radius: 5px;
+  background: var(--gold);
+}
+
+.quantity {
+  min-width: 26px;
+  font: 700 20px/24px var(--font-heading);
+  text-align: right;
+}
+
+.buy {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 0;
+}
+
+.buyName {
+  flex: 1 1 0;
+  min-width: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.link {
+  display: flex;
+  margin-top: 14px;
+}

@@ -19,15 +19,7 @@ afterAll(async () => {
   await shop.close();
 });
 
-/** Checks the present screen in the usual and in the narrowest size, and takes its picture. */
-async function check(name: string): Promise<void> {
-  await phone.picture(name);
-  assert.deepEqual(await phone.layoutFaults(), [], name);
-  await phone.page.setViewportSize({ width: 360, height: 640 });
-  assert.deepEqual(await phone.layoutFaults(), [], `${name}, narrow`);
-  await phone.picture(`narrow/${name}`);
-  await phone.page.setViewportSize({ width: 390, height: 844 });
-}
+const check = (name: string) => phone.check(name);
 async function expectClosedShift(): Promise<void> {
   for (let wait = 0; wait < 40; wait += 1) {
     const [row] = await shop.cloud.rows('SELECT 1 AS one FROM shifts WHERE closed_at IS NOT NULL');
@@ -178,6 +170,8 @@ test('the phone shows its internet, shift and printer, and the shift is closed',
   await phone.button(/^Online.*Open this phone/).tap({ timeout: 20_000 });
   await heading('This phone, M1').waitFor();
   await check('15-this-phone');
+  await page.goBack();
+  await phone.openPart('Shift');
   await page.getByLabel('Amount in rupees').fill('500');
   await page.getByLabel('Reason').fill('Gas');
   await phone.button('Save').tap();

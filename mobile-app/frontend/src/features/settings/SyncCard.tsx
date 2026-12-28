@@ -11,6 +11,7 @@ import { StorageNotes } from './StorageNotes';
 import styles from './ThisPhone.module.css';
 
 const connections: Readonly<Record<PhoneStatus['sync']['connection'], string>> = {
+  none: 'No server yet',
   online: 'Online',
   offline: 'Offline, you can keep selling',
   connecting: 'Connecting',
@@ -26,6 +27,7 @@ const problems: Readonly<Record<string, string>> = {
 export function SyncCard(): ReactElement {
   const { sync } = useStatus();
   const { lastSuccessAt } = sync;
+  if (sync.connection === 'none') return <AloneCard />;
   const facts: ReadonlyArray<readonly [string, string]> = [
     ['Connection', connections[sync.connection]],
     ['Changes waiting to sync', String(sync.waiting)],
@@ -65,3 +67,15 @@ export function SyncCard(): ReactElement {
     </Card>
   );
 }
+
+/** A phone without a cloud has nothing to sync with, and its data is nowhere else. */
+const AloneCard = (): ReactElement => (
+  <Card title="Saved on this phone">
+    <p>This phone works alone. It does not see the orders of the counter, and the counter does not see these.</p>
+    <StorageNotes />
+    <p className={styles['help']}>
+      There is no copy anywhere else yet. Removing the app, clearing its data or losing the phone loses all its orders.
+      Locking the phone never does.
+    </p>
+  </Card>
+);

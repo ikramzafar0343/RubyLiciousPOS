@@ -58,3 +58,14 @@ If the real phone fails G2, G3 or G5 and we cannot fix it, stop and discuss an A
 - **PWA-27 MUST** Use a strict Content Security Policy with no third-party scripts, analytics or fonts. [O]
 - **PWA-28 MUST** Keep only what selling needs: menu, open orders and the last 7 days. Older synced customer details are removed. [P]
 - **PWA-29 MUST** The phone has a screen lock. A manager can block a lost phone from the PC or cloud. [P]
+
+## Android app (install file)
+
+The APK shows the built phone app from inside the file. It needs no server to open.
+
+- **APK-01 NEVER** Change the name `pk.rubylicious.pos`, the page address `https://appassets.androidplatform.net` or the signing key. Android then sees another app or an empty storage, and the orders on the phone are lost to the staff. [D]
+- **APK-02 NEVER** Put the signing key or its password in the repository. Keep a second copy of them. [O]
+- **APK-03 MUST** Every new APK is installed over the older one in a test, and the older orders must still be there. [P]
+- **APK-04 MUST** A phone without a server says that it works alone and that there is no copy of its orders. [P]
+- **APK-05 MUST** The app opens only its own pages, and the page can ask Android only for the printer. [O]
+- **APK-06 MUST** Internet permission is added only together with the connection to a cloud. [P]

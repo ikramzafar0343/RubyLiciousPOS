@@ -35,6 +35,13 @@ export function Drawer({ title, subtitle, onClose, children, footer }: DrawerPro
   );
 }
 
+/** The list of modules on a phone. It slides in from the left, and the content brings its own way out. */
+export const SideMenu = ({ title, onClose, children }: PanelProps): ReactElement => (
+  <ModalLayer label={title} look="sideMenu" onClose={onClose}>
+    {children}
+  </ModalLayer>
+);
+
 /** A window in the middle of the screen. Without `heading` the content shows its own title. */
 export function Dialog({ title, onClose, children, heading = true }: PanelProps & { heading?: boolean }): ReactElement {
   return (
@@ -54,7 +61,7 @@ export function Dialog({ title, onClose, children, heading = true }: PanelProps 
 
 interface ModalLayerProps {
   readonly label: string;
-  readonly look: 'drawer' | 'dialog';
+  readonly look: 'drawer' | 'sideMenu' | 'dialog';
   readonly onClose: () => void;
   readonly children: ReactNode;
 }

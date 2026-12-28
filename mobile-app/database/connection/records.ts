@@ -148,11 +148,48 @@ export interface PrintRecord {
   readonly createdAt: string;
 }
 
+export interface StockItem {
+  readonly stockItemId: string;
+  readonly name: string;
+  readonly unit: string;
+  /** Whole thousandths of the unit, as `amount`. */
+  readonly reorderBelow: number;
+  /** The sum of all movements of this item. */
+  readonly amount: number;
+}
+
+export interface StockItemRecord extends StockItem {
+  readonly isRemoved: boolean;
+  readonly cloudVersion: number;
+}
+
+/** One change of an amount. It is only ever added. */
+export interface StockMovementRecord {
+  readonly movementId: string;
+  readonly stockItemId: string;
+  readonly changeAmount: number;
+  readonly staffId: string;
+  readonly approvalId: string | null;
+  readonly movedAt: string;
+}
+
+/** What the restaurant writes on its receipts. */
+export interface ReceiptWords {
+  readonly name: string;
+  readonly tagline: string;
+  readonly address: string;
+  readonly phone: string;
+  readonly instagram: string;
+  readonly message: string;
+}
+
 export interface PhoneDevice {
   readonly deviceId: string;
   readonly numberSeries: string;
   readonly dayEndMinutes: number;
   readonly restaurantName: string;
+  /** Left out for a phone that the cloud knows. This one works without a cloud until somebody connects one. */
+  readonly isAlone?: true;
 }
 
 /** Single values, each under its own name. */
@@ -172,4 +209,6 @@ export interface Settings {
   readonly cart: unknown;
   /** Letters in one line of the printer. */
   readonly printColumns: 42 | 48;
+  /** Left out until a manager changes the words that come with the app. */
+  readonly receiptWords: ReceiptWords;
 }

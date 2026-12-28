@@ -1,8 +1,9 @@
 'use client';
 
 import { useState, type ReactElement } from 'react';
-import { initialsOf, pictureAddress } from '@ruby/orders';
+import { initialsOf } from '@ruby/orders';
 import styles from './Dish.module.css';
+import { usePictureAddress } from './usePictureAddress';
 
 interface DishProps {
   readonly picture: string | null;
@@ -14,7 +15,8 @@ interface DishProps {
 /** The picture of a dish. Its name is always written next to it, so it is not read aloud. */
 export function Dish({ picture, name, size }: DishProps): ReactElement {
   const [broken, setBroken] = useState<string | null>(null);
-  if (picture === null || broken === picture) {
+  const address = usePictureAddress(picture);
+  if (address === null || broken === address) {
     return (
       <span aria-hidden="true" className={styles['letters']} data-size={size}>
         {initialsOf(name)}
@@ -23,12 +25,12 @@ export function Dish({ picture, name, size }: DishProps): ReactElement {
   }
   return (
     <img
-      src={pictureAddress(picture)}
+      src={address}
       alt=""
       width={size}
       height={size}
       draggable={false}
-      onError={() => setBroken(picture)}
+      onError={() => setBroken(address)}
       className={styles['dish']}
     />
   );

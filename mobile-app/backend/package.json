@@ -1,6 +1,6 @@
 {
   "name": "@ruby/mobile-backend",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "type": "module",
   "sideEffects": false,
@@ -10,7 +10,6 @@
     "./worker": "./src/worker.ts",
     "./printing": "./src/printing/index.ts",
     "./needed-chrome": "./src/printing/neededChrome.ts",
-    "./receipt-words": "./src/features/printing/receiptWords.ts",
     "./test-support": "./test-support/testPhone.ts"
   },
   "dependencies": {

@@ -49,7 +49,7 @@ export class SerialPrinter {
     return this.port !== null;
   }
 
-  /** Must run directly from a tap. Returns false when the person closes the list of Chrome. */
+  /** Must run directly from a tap. Returns false when the person closes the list. */
   async choose(): Promise<boolean> {
     if (!this.serial) return false;
     try {
@@ -60,7 +60,7 @@ export class SerialPrinter {
       return true;
     } catch (error) {
       if (error instanceof DOMException && error.name === 'NotFoundError') return false;
-      throw new PrintFailed('failed', 'Chrome could not open the list of printers. Is Bluetooth on?');
+      throw new PrintFailed('failed', 'The list of printers could not be opened. Is Bluetooth on?');
     }
   }
 

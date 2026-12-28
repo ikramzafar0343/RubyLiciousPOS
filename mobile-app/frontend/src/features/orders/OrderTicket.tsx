@@ -35,7 +35,7 @@ export function OrderTicket({ order, ...buttons }: OrderTicketProps): ReactEleme
         <p className={styles['total']}>{formatRupees(order.totalPaisa)}</p>
         <OrderTools order={order} {...buttons} />
       </div>
-      {order.isWaitingToSync && <p className={styles['waiting']}>Waiting to sync</p>}
+      {order.isWaitingToSync && sync.connection !== 'none' && <p className={styles['waiting']}>Waiting to sync</p>}
       {!order.isFromHere && (
         <p className={styles['waiting']}>Made on another device{isOnline ? '' : '. May be out of date'}</p>
       )}

@@ -36,7 +36,7 @@
 - **UI-20 MUST** Use CSS Modules with CSS variables. No Tailwind and no runtime styling library, so FloCafe's Tailwind styles are not copied. [O]
 - **UI-21 MUST** Show order stage with a word and an icon as well as colour. Payment has its own separate tag. [O]
 - **UI-22 MUST** Use one icon set. No emoji as icons. [O]
-- **UI-23 MUST** Animate only `transform` and `opacity`, up to 200 ms, and respect reduced motion. No animation delays a tap. [O]
+- **UI-23 MUST** Animate only `transform` and `opacity`, up to 200 ms, and respect reduced motion. No animation delays a tap. The sign that something is still opening or loading may repeat until it is ready. [O]
 
 ## Counter use
 

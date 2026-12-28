@@ -1,4 +1,5 @@
-import type { MenuRecord, Settings } from '../connection/records.ts';
+import { moneyTimesOf } from '../queries/moneyTimes.ts';
+import type { MenuRecord, OrderRecord, Settings } from '../connection/records.ts';
 import type { TableName } from '../connection/transaction.ts';
 import { firstMenu } from './firstMenu.ts';
 import type { Paisa } from '@ruby/business-rules';
@@ -6,7 +7,7 @@ import type { Paisa } from '@ruby/business-rules';
 type Migration = (database: IDBDatabase, transaction: IDBTransaction) => void;
 
 /** One step for each version. A step that reached a phone is never edited: add a new one at the end. */
-export const migrations: readonly Migration[] = [createTables];
+export const migrations: readonly Migration[] = [createTables, addStockAndReports];
 
 function createTables(database: IDBDatabase): void {
   const table = (name: TableName, keyPath: string | null): IDBObjectStore =>
@@ -71,4 +72,29 @@ function createTables(database: IDBDatabase): void {
   settings.add(0, 'lastSequence');
   settings.add({}, 'orderNumbers');
   settings.add(48, 'printColumns');
+}
+
+/** For the stock list, the dashboard and the activity list. Nothing that is saved is lost or changed. */
+function addStockAndReports(database: IDBDatabase, transaction: IDBTransaction): void {
+  database.createObjectStore('stockItems', { keyPath: 'stockItemId' });
+  const movements = database.createObjectStore('stockMovements', { keyPath: 'movementId' });
+  movements.createIndex('stockItemId', 'stockItemId');
+
+  const orders = transaction.objectStore('orders');
+  orders.createIndex('moneyTimes', 'moneyTimes', { multiEntry: true });
+  const everyOrder = orders.openCursor();
+  everyOrder.onsuccess = () => {
+    const cursor = everyOrder.result;
+    if (!cursor) return;
+    const order = cursor.value as OrderRecord;
+    cursor.update({ ...order, moneyTimes: moneyTimesOf(order) });
+    cursor.continue();
+  };
+
+  // The first version of the app left the stock out of what it downloaded, so everything is read once more.
+  const settings = transaction.objectStore('settings');
+  const saved = settings.get('sync');
+  saved.onsuccess = () => {
+    settings.put({ ...(saved.result as Settings['sync']), feedPosition: 0, feedMark: '' }, 'sync');
+  };
 }

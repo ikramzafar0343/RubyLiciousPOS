@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -69,6 +70,26 @@ export class PhoneWindow {
     if (size === undefined) return;
     const sizes = this.page.getByRole('group', { name: `Size of ${name}` });
     await sizes.getByRole('button', { name: new RegExp(`^${size}`) }).tap();
+  }
+
+  /** Opens one part of the app from the side menu. */
+  async openPart(name: string): Promise<void> {
+    await this.button('Open menu').tap();
+    await this.page
+      .getByRole('navigation', { name: 'All parts' })
+      .getByRole('button', { name: new RegExp(`^${name}`) })
+      .tap();
+    await this.page.getByRole('heading', { level: 1, name: name === 'Sale' ? 'Full menu' : name }).waitFor();
+  }
+
+  /** Checks the present screen in the usual and in the narrowest size, and takes its picture. */
+  async check(name: string): Promise<void> {
+    await this.picture(name);
+    assert.deepEqual(await this.layoutFaults(), [], name);
+    await this.page.setViewportSize({ width: 360, height: 640 });
+    assert.deepEqual(await this.layoutFaults(), [], `${name}, narrow`);
+    await this.picture(`narrow/${name}`);
+    await this.page.setViewportSize({ width: 390, height: 844 });
   }
 
   ticket = (orderNumber: string) => this.page.getByRole('article').filter({ hasText: orderNumber });

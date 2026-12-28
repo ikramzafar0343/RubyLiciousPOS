@@ -1,5 +1,5 @@
 import type { StaffRole } from '@ruby/business-rules';
-import type { ChangesResponse, PhoneStaffList } from '@ruby/contracts';
+import type { ChangesResponse, PhoneStaffList, PhoneStaffMember } from '@ruby/contracts';
 import type { StaffRecord } from '../connection/records.ts';
 import type { Transaction } from '../connection/transaction.ts';
 import { changeSync } from './settings.ts';
@@ -38,6 +38,15 @@ export async function addPeople(tables: Transaction, people: ChangesResponse['pe
     await tables.put('staff', { ...person, isActive: false, phonePin: null, wrongPins: 0, lockedUntil: null });
   }
 }
+
+/** One person of a phone that works alone. A new PIN ends the waits of the old one. */
+export async function savePerson(tables: Transaction, person: PhoneStaffMember): Promise<void> {
+  const saved = await tables.get('staff', person.staffId);
+  const isSamePin = saved?.phonePin?.hash === person.phonePin?.hash;
+  const waits = isSamePin && saved ? { wrongPins: saved.wrongPins, lockedUntil: saved.lockedUntil } : noWaits;
+  await tables.put('staff', { ...person, ...waits });
+}
+const noWaits = { wrongPins: 0, lockedUntil: null };
 
 /**
  * Makes this phone's list the same as the cloud's. Nobody is erased, because old orders name them. Waits

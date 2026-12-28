@@ -6,7 +6,7 @@ import type { Cart } from '@ruby/orders';
 import { PaidSale } from '@/features/payments/PaidSale';
 import { PayBox } from '@/features/payments/PayBox';
 import { useCartActions, useCartState } from '@/shared/cart/CartProvider';
-import { goBack, replaceWith } from '@/shared/navigation/useView';
+import { goBack, openModule } from '@/shared/navigation/useView';
 import { CartLines } from './CartLines';
 import { CustomerFields } from './CustomerFields';
 import styles from './OrderSheet.module.css';
@@ -83,7 +83,7 @@ function Notice(): ReactElement | null {
         className={styles['seeOrders']}
         onClick={() => {
           dismiss();
-          replaceWith('orders');
+          openModule('orders');
         }}
       >
         See orders

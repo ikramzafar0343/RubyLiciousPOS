@@ -1,6 +1,6 @@
 {
   "name": "ruby-licious-pos",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "type": "module",
   "packageManager": "pnpm@10.28.0",
@@ -21,6 +21,8 @@
     "test:cloud": "vitest run --project cloud",
     "test:electron": "pnpm --filter @ruby/desktop-backend test:electron",
     "build:phone": "pnpm --filter @ruby/mobile-frontend build",
+    "build:android": "pnpm build:phone && gradle -p mobile-app/android lintRelease assembleRelease",
+    "build:android:test": "pnpm build:phone && gradle -p mobile-app/android assembleDebug",
     "build:app": "pnpm --filter @ruby/desktop-frontend build && pnpm --filter @ruby/desktop-backend build",
     "build:installer": "pnpm build:app && pnpm --filter @ruby/desktop-backend build:installer",
     "start:app": "pnpm --filter @ruby/desktop-backend start",

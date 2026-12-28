@@ -3,6 +3,7 @@
 import type { ReactElement } from 'react';
 import styles from '@/features/login/Welcome.module.css';
 import { useStatus } from '@/shared/phone/PhoneProvider';
+import { isAndroidApp } from '@/shared/phone/androidApp';
 import { useIsOfflineBroken } from '@/shared/update/appUpdate';
 
 const enoughMegabytes = 200;
@@ -17,7 +18,9 @@ export function StorageNotes(): ReactElement | null {
       : null,
     storage.isProtected
       ? null
-      : 'Chrome does not promise to keep the data of this app. Install the app from the Chrome menu, and keep the internet on so orders sync quickly.',
+      : isAndroidApp()
+        ? 'Android may delete the data of this app when the phone is almost full. Keep enough space free.'
+        : 'Chrome does not promise to keep the data of this app. Install the app from the Chrome menu, and keep the internet on so orders sync quickly.',
     isOfflineBroken
       ? 'The app could not be kept on this phone, so it may not open without internet. Close it and open it again.'
       : null,

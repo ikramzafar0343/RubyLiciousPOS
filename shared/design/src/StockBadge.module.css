@@ -1,0 +1,25 @@
+.badge {
+  flex: none;
+  width: 72px;
+  padding: 4px 0;
+  border-radius: 7px;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+}
+
+.out {
+  background: var(--danger);
+  color: var(--white);
+}
+
+.low {
+  background: var(--stage-held-fill);
+  color: var(--stage-held);
+}
+
+.enough {
+  background: var(--stage-completed-fill);
+  color: var(--stage-completed);
+}

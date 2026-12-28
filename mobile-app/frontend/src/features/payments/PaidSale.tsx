@@ -3,7 +3,6 @@
 import type { ReactElement } from 'react';
 import { calculateLineTotal, formatRupees } from '@ruby/business-rules';
 import { PaymentBadge, StageBadge } from '@ruby/design';
-import { receiptWords } from '@ruby/mobile-backend/receipt-words';
 import { lineText, orderTypeNames } from '@ruby/orders';
 import sheet from '@/features/sale/OrderSheet.module.css';
 import { useCartActions, type FinishedSale } from '@/shared/cart/CartProvider';
@@ -16,6 +15,7 @@ import styles from './PaidSale.module.css';
 /** After the payment the change is the largest thing on the screen. */
 export function PaidSale({ sale }: { readonly sale: FinishedSale }): ReactElement {
   const { dismiss } = useCartActions();
+  const { value: words } = useRead('readReceiptWords', null);
   return (
     <>
       <header className={sheet['header']}>
@@ -31,8 +31,8 @@ export function PaidSale({ sale }: { readonly sale: FinishedSale }): ReactElemen
         <p className={styles['giveBack']}>Give back</p>
         <p className={styles['change']}>{formatRupees(sale.changePaisa)}</p>
         <div className={styles['receipt']}>
-          <img src="/logo.webp" alt={receiptWords.name} className={styles['logo']} />
-          <p className={styles['phone']}>{receiptWords.phone}</p>
+          <img src="/logo.webp" alt={words?.name ?? ''} className={styles['logo']} />
+          <p className={styles['phone']}>{words?.phone}</p>
           <div className={styles['headRow']}>
             <span>{sale.orderNumber}</span>
             <span>{orderTypeNames[sale.orderType]}</span>
@@ -82,7 +82,8 @@ function SavedNote({ orderId }: { readonly orderId: string }): ReactElement {
   const { sync } = useStatus();
   const { value } = useRead('readOrder', { orderId }, `${sync.waiting} ${sync.feedPosition}`);
   let text = 'Saved on this phone. Waiting to sync.';
-  if (value?.isWaitingToSync === false) text = 'Saved. Synced.';
+  if (sync.connection === 'none') text = 'Saved on this phone.';
+  else if (value?.isWaitingToSync === false) text = 'Saved. Synced.';
   else if (sync.connection === 'offline') text = 'Saved on this phone. It syncs when the internet is back.';
   return (
     <p role="status" className={styles['saved']}>

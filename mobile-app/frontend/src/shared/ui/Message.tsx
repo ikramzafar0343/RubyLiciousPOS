@@ -2,16 +2,11 @@ import type { ReactElement } from 'react';
 import { Button } from '@ruby/design';
 import styles from './Message.module.css';
 
+export { LoadingMessage } from './Loading';
+
 /** Shown where a list would be when it has nothing in it. */
 export const EmptyMessage = ({ children }: { readonly children: string }): ReactElement => (
   <p className={styles['empty']}>{children}</p>
-);
-
-/** Reading takes a few milliseconds, so this is seen only on a slow PC. */
-export const LoadingMessage = (): ReactElement => (
-  <p role="status" className={styles['loading']}>
-    Opening…
-  </p>
 );
 
 interface ProblemMessageProps {

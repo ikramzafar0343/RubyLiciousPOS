@@ -19,6 +19,8 @@ interface Attempt {
 }
 
 const idleLimitMs = 5 * 60_000;
+/** The answer "in use" says something about the PIN of another person, so it is not given without end (SEC-10). */
+const maximumPinsInUse = 5;
 
 /**
  * Who is using this phone now. It works without internet and starts empty whenever the app is opened. Every
@@ -27,7 +29,7 @@ const idleLimitMs = 5 * 60_000;
 export class StaffSession {
   private readonly database: IDBDatabase;
   private readonly now: () => Date;
-  private current: { readonly staffId: string; lastUsedMs: number } | null = null;
+  private current: { readonly staffId: string; lastUsedMs: number; pinsInUse: number } | null = null;
 
   constructor(database: IDBDatabase, now: () => Date) {
     this.database = database;
@@ -37,7 +39,7 @@ export class StaffSession {
   async signIn(staffId: string, pin: string): Promise<SignInResult> {
     const check = await this.checkPin(staffId, pin, 'staffSignedIn');
     if (check.kind !== 'right') return check;
-    this.current = { staffId, lastUsedMs: this.now().getTime() };
+    this.current = { staffId, lastUsedMs: this.now().getTime(), pinsInUse: 0 };
     return { kind: 'signedIn', staff: check.staff };
   }
 
@@ -98,6 +100,15 @@ export class StaffSession {
     if (!staff) throw new RuleError('notSignedIn', 'Enter your PIN first');
     await this.touch();
     return staff;
+  }
+
+  /** A manager chose a new PIN that somebody already has. */
+  async countPinInUse(): Promise<void> {
+    const { current } = this;
+    if (!current) return;
+    await write(this.database, (tables) => this.log(tables, current.staffId, 'pinInUse'));
+    current.pinsInUse += 1;
+    if (current.pinsInUse >= maximumPinsInUse) await this.end('screenLocked');
   }
 
   signOut(): Promise<void> {

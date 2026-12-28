@@ -1,19 +1,35 @@
 import type { DrawerMoney, Paisa } from '@ruby/business-rules';
 import type { ManagerProof } from '@ruby/contracts';
-import type { CashMovement, OrderLists, PaperKind, PrintRecord, SavedPayment, Staff } from '@ruby/mobile-database';
-import type { MenuItem, NewOrderRequest, OrderChangeRequest, OrderView } from '@ruby/orders';
+import type {
+  ActivityPlace,
+  ActivityRow,
+  CashMovement,
+  OrderLists,
+  PaperKind,
+  PrintRecord,
+  ReceiptWords,
+  SavedPayment,
+  Staff,
+  StockItem,
+} from '@ruby/mobile-database';
+import type { MenuItem, NewOrderRequest, OrderChangeRequest, OrderView, StageCount } from '@ruby/orders';
 import type { Paper, PaperColumns } from '@ruby/receipt';
 import type { ChangeOrderResult } from '../features/orders/changeOrder.ts';
 import type { SaveOrderResult } from '../features/orders/saveNewOrder.ts';
+import type { Dashboard, DashboardPeriod } from '../features/reports/dashboard.ts';
 import type { SetupResult } from '../features/setup/setUpPhone.ts';
 import type { ClosedShift } from '../features/shifts/shifts.ts';
 import type { SignInResult } from '../features/staff/staffSession.ts';
 
 export type { ClosedShift, MenuItem, NewOrderRequest, OrderChangeRequest, OrderLists, OrderView };
+export type { ActivityRow, Dashboard, DashboardPeriod, ReceiptWords, StageCount, StockItem };
 export type { PaperKind, SaveOrderResult, SetupResult, SignInResult, Staff };
 
-/** Which screen the phone must show first. `noStaff`: the restaurant has no staff yet, so a counter adds them. */
-export type PhonePhase = 'setup' | 'firstSync' | 'noStaff' | 'locked' | 'startShift' | 'ready';
+/**
+ * Which screen the phone must show first. `noStaff`: the restaurant has no staff yet, so a counter adds them.
+ * `firstManager`: the same on a phone that works alone, so the first manager is added here.
+ */
+export type PhonePhase = 'setup' | 'firstManager' | 'firstSync' | 'noStaff' | 'locked' | 'startShift' | 'ready';
 
 export interface Person extends Staff {
   /** False for a person whose PIN was set before phones were supported. */
@@ -31,7 +47,8 @@ export interface PhoneStatus {
   readonly shift: { readonly shiftId: string; readonly openedAt: string; readonly openedByName: string } | null;
   readonly openOrders: number;
   readonly sync: {
-    readonly connection: 'connecting' | 'online' | 'offline';
+    /** `none`: this phone works alone, without a cloud. */
+    readonly connection: 'none' | 'connecting' | 'online' | 'offline';
     /** Why the last sync did not finish, or null. */
     readonly problem: string | null;
     /** Saved changes the cloud has not confirmed yet. */
@@ -75,6 +92,20 @@ export interface ReceiptFacts {
   readonly payments: ReadonlyArray<Pick<SavedPayment, 'method' | 'amountPaisa' | 'tenderedPaisa'>>;
 }
 
+/** One person of a phone that works alone. */
+export interface StaffForm extends Staff {
+  readonly isActive: boolean;
+  /** Null keeps the present PIN. */
+  readonly newPin: string | null;
+}
+
+/** One step up or down of a stock amount. The same ID never counts twice. */
+export interface StockMove {
+  readonly movementId: string;
+  readonly stockItemId: string;
+  readonly changeAmount: number;
+}
+
 /** What each action needs. */
 export interface ActionInputs {
   readonly readStatus: null;
@@ -83,6 +114,10 @@ export interface ActionInputs {
   /** The app came back to the front, or the connection may be back. */
   readonly wake: null;
   readonly setUp: { readonly code: string };
+  /** Starts selling on this phone without a cloud. */
+  readonly startAlone: null;
+  /** `manager` is null only for the first manager. */
+  readonly saveStaff: { readonly form: StaffForm; readonly manager: ManagerProof | null };
   readonly signIn: ManagerProof;
   readonly signOut: null;
   readonly startShift: { readonly shiftId: string; readonly openingPaisa: Paisa };
@@ -90,6 +125,21 @@ export interface ActionInputs {
   readonly moveCash: Omit<CashMovement, 'staffId' | 'movedAt'> & { readonly manager: ManagerProof | null };
   readonly closeShift: { readonly shiftId: string; readonly countedPaisa: Paisa };
   readonly readMenu: null;
+  readonly saveProduct: MenuItem;
+  readonly deleteProduct: { readonly menuItemId: string };
+  /** A small WebP picture. */
+  readonly savePicture: { readonly image: Uint8Array };
+  readonly readPicture: { readonly pictureId: string };
+  readonly readStock: null;
+  /** `item.amount` is what was counted now. */
+  readonly saveStock: { readonly item: StockItem; readonly manager: ManagerProof | null };
+  readonly moveStock: StockMove & { readonly manager: ManagerProof | null };
+  readonly deleteStock: { readonly stockItemId: string; readonly manager: ManagerProof | null };
+  readonly readDashboard: { readonly period: DashboardPeriod };
+  /** `after` is the last row of the page before. */
+  readonly readActivity: { readonly after: ActivityPlace | null };
+  readonly readReceiptWords: null;
+  readonly saveReceiptWords: ReceiptWords;
   readonly readCart: null;
   readonly saveCart: { readonly cart: unknown };
   readonly isOrderSaved: { readonly orderId: string };
@@ -120,6 +170,8 @@ export interface ActionResults {
   readonly touch: undefined;
   readonly wake: undefined;
   readonly setUp: SetupResult;
+  readonly startAlone: undefined;
+  readonly saveStaff: undefined;
   readonly signIn: SignInResult;
   readonly signOut: undefined;
   readonly startShift: undefined;
@@ -127,6 +179,20 @@ export interface ActionResults {
   readonly moveCash: undefined;
   readonly closeShift: ClosedShift;
   readonly readMenu: readonly MenuItem[];
+  readonly saveProduct: undefined;
+  readonly deleteProduct: undefined;
+  readonly savePicture: { readonly pictureId: string };
+  /** Null for a photo that did not arrive yet. */
+  readonly readPicture: ArrayBuffer | null;
+  readonly readStock: readonly StockItem[];
+  readonly saveStock: undefined;
+  readonly moveStock: undefined;
+  readonly deleteStock: undefined;
+  readonly readDashboard: Dashboard;
+  /** The newest first, `activityPageSize` at a time. */
+  readonly readActivity: readonly ActivityRow[];
+  readonly readReceiptWords: ReceiptWords;
+  readonly saveReceiptWords: undefined;
   readonly readCart: unknown;
   readonly saveCart: undefined;
   readonly isOrderSaved: boolean;
@@ -143,6 +209,7 @@ export interface ActionResults {
   readonly choosePaperWidth: undefined;
 }
 export type ActionName = keyof ActionInputs;
+export const activityPageSize = 20;
 
 export type ActionAnswer<Value> =
   | { readonly ok: true; readonly value: Value }

@@ -1,13 +1,8 @@
-.empty,
-.loading {
+.empty {
   margin: 64px 0;
   color: var(--text-muted);
   font-size: 16px;
   text-align: center;
-}
-
-.loading {
-  animation: appear 0.6s;
 }
 
 .problem {
@@ -18,11 +13,4 @@
   color: var(--danger);
   font-weight: 700;
   text-align: center;
-}
-
-@keyframes appear {
-  from,
-  60% {
-    opacity: 0;
-  }
 }

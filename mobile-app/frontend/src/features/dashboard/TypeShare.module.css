@@ -1,0 +1,80 @@
+.ring {
+  position: relative;
+  width: 184px;
+  height: 184px;
+  margin: 2px auto 10px;
+}
+
+.drawing {
+  transform: rotate(-90deg);
+}
+
+.drawing circle {
+  fill: none;
+  stroke-width: 20;
+}
+
+.empty {
+  stroke: var(--line-soft);
+}
+
+.dine_in {
+  background: var(--ink);
+  stroke: var(--ink);
+}
+
+.takeaway {
+  background: var(--gold-dark);
+  stroke: var(--gold-dark);
+}
+
+.delivery {
+  background: var(--brand-red);
+  stroke: var(--brand-red);
+}
+
+.middle {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  color: var(--text-muted);
+  font-size: 13px;
+  text-align: center;
+}
+
+.sum {
+  color: var(--ink);
+  font: 700 28px/32px var(--font-heading);
+}
+
+.list {
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0;
+}
+
+.dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+}
+
+.name {
+  flex: 1 1 0;
+  font-weight: 600;
+}
+
+.share {
+  color: var(--text-muted);
+}
+
+.amount {
+  min-width: 80px;
+  text-align: right;
+}

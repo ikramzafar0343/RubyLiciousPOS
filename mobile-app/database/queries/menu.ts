@@ -1,16 +1,41 @@
-import { isUuid, numberedName, sizeNames } from '@ruby/business-rules';
+import { isUuid, sizeNames } from '@ruby/business-rules';
 import type { MenuItemSnapshot } from '@ruby/contracts';
 import type { MenuItem } from '@ruby/orders';
+import type { MenuRecord } from '../connection/records.ts';
 import type { Transaction } from '../connection/transaction.ts';
+import { giveWay } from './names.ts';
 
 export async function readMenu(tables: Transaction): Promise<MenuItem[]> {
   const items = await tables.find('menuItems', 'position', null);
-  return items
-    .filter(({ isRemoved }) => !isRemoved)
-    .map(({ menuItemId, category, heading, name, picture, sizeSet, sauces, isOnSale, prices }) => ({
-      ...{ menuItemId, category, heading, name, picture, sizeSet, sauces, isOnSale },
-      prices: sizeNames[sizeSet].map((_, index) => prices[index] ?? null),
-    }));
+  return items.filter(({ isRemoved }) => !isRemoved).map(toItem);
+}
+
+function toItem(record: MenuRecord): MenuItem {
+  const { menuItemId, category, heading, name, picture, sizeSet, sauces, isOnSale } = record;
+  const prices = sizeNames[sizeSet].map((_, index) => record.prices[index] ?? null);
+  return { menuItemId, category, heading, name, picture, sizeSet, sauces, isOnSale, prices };
+}
+
+/** Far more than any menu. The app refuses to add more. */
+export const maximumMenuItems = 500;
+
+export async function findMenuItem(tables: Transaction, menuItemId: string): Promise<MenuItem | undefined> {
+  const saved = await tables.get('menuItems', menuItemId);
+  return saved && !saved.isRemoved ? toItem(saved) : undefined;
+}
+
+/** A new item goes in front of the menu, and a known one keeps its place. Also brings back a removed item. */
+async function putMenuItem(tables: Transaction, item: Omit<MenuRecord, 'position'>): Promise<void> {
+  const saved = await tables.get('menuItems', item.menuItemId);
+  const [first] = await tables.find('menuItems', 'position', null, 1);
+  await tables.put('menuItems', { ...item, position: saved?.position ?? (first?.position ?? 0) - 10 });
+}
+
+/** Saves what a person changed here, and gives back the cloud's version that this phone last read. */
+export async function saveMenuItem(tables: Transaction, item: MenuItem, isRemoved: boolean): Promise<number> {
+  const cloudVersion = (await tables.get('menuItems', item.menuItemId))?.cloudVersion ?? 0;
+  await putMenuItem(tables, { ...item, isRemoved, cloudVersion });
+  return cloudVersion;
 }
 
 /** A new item goes to the front of the menu, as on every counter. */
@@ -18,25 +43,8 @@ export async function applyMenuItems(tables: Transaction, items: readonly MenuIt
   // Removed items first, so their names are free for the others.
   for (const snapshot of items.toSorted((left, right) => Number(right.isRemoved) - Number(left.isRemoved))) {
     const { version, ...item } = snapshot;
-    if (!item.isRemoved) await giveWay(tables, item.name, item.menuItemId);
-    const saved = await tables.get('menuItems', item.menuItemId);
-    const [first] = await tables.find('menuItems', 'position', null, 1);
-    const position = saved?.position ?? (first?.position ?? 0) - 10;
-    await tables.put('menuItems', { ...item, cloudVersion: version, position });
-  }
-}
-
-/** Another item here still has this name. It gets a number, as the cloud gives it too. */
-async function giveWay(tables: Transaction, name: string, menuItemId: string): Promise<void> {
-  const others = (await tables.all('menuItems')).filter((item) => !item.isRemoved && item.menuItemId !== menuItemId);
-  const names = new Set(others.map((item) => item.name.toLowerCase()));
-  const sameName = others.filter((item) => item.name.toLowerCase() === name.toLowerCase());
-  for (const item of sameName) {
-    let copy = 2;
-    while (names.has(numberedName(name, copy, 60).toLowerCase())) copy += 1;
-    const newName = numberedName(name, copy, 60);
-    names.add(newName.toLowerCase());
-    await tables.put('menuItems', { ...item, name: newName });
+    if (!item.isRemoved) await giveWay(tables, 'menuItems', item.name, item.menuItemId);
+    await putMenuItem(tables, { ...item, cloudVersion: version });
   }
 }
 

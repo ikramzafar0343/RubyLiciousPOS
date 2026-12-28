@@ -1,0 +1,153 @@
+.menu {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: calc(18px + env(safe-area-inset-top)) 14px calc(14px + env(safe-area-inset-bottom));
+  background: var(--ink);
+  color: var(--ivory);
+}
+
+.menu > header,
+.menu > nav,
+.menu > footer {
+  position: relative;
+}
+
+.top {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 0 16px 4px;
+}
+
+.brand {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.name {
+  color: var(--gold);
+  font: 700 22px/26px var(--font-heading);
+}
+
+.promise {
+  color: var(--on-dark-strong);
+  font-size: 13px;
+}
+
+.modules {
+  flex: 1 1 0;
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.module {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  height: 48px;
+  padding: 0 16px;
+  border-radius: 16px;
+  color: var(--on-dark-strong);
+  font-size: 16px;
+  font-weight: 600;
+  text-align: left;
+}
+
+.module:active {
+  background: var(--dark-field);
+}
+
+.here {
+  background: var(--gold);
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.here:active {
+  background: var(--gold);
+}
+
+.word {
+  flex: 1 1 0;
+}
+
+.badge {
+  min-width: 24px;
+  padding: 0 6px;
+  border-radius: 12px;
+  background: var(--brand-red);
+  color: var(--white);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 24px;
+  text-align: center;
+}
+
+.bottom {
+  flex: none;
+  padding-top: 14px;
+}
+
+.person {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px;
+  border-radius: 20px;
+  background: var(--dark-raised);
+}
+
+.initials {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--gold);
+  color: var(--ink);
+  font: 700 15px/20px var(--font-heading);
+}
+
+.who {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.staff {
+  overflow: hidden;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.role {
+  color: var(--on-dark-strong);
+  font-size: 13px;
+}
+
+.lock {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--dark-line-strong);
+  border-radius: 22px;
+  color: var(--gold);
+  font-weight: 700;
+}
+
+.version {
+  padding: 10px 6px 0;
+  color: var(--on-dark);
+  font-size: 12px;
+}

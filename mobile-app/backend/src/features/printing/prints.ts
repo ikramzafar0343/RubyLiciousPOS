@@ -3,7 +3,7 @@ import { findOrder, write, type PrintRecord, type Staff, type Transaction } from
 import { changedTicketLines, firstTicketLines, kitchenPaper, receiptPaper, testPaper, type Paper } from '@ruby/receipt';
 import type { ActionInputs, ActionResults, PrintView } from '../../bridge/index.ts';
 import { logActivity } from '../staff/approval.ts';
-import { paperTime, receiptWords } from './receiptWords.ts';
+import { paperTime, readReceiptWords } from './receiptWords.ts';
 
 interface Written {
   readonly paper: Paper;
@@ -28,7 +28,7 @@ export const startPrint = (
     const written: Written =
       document === 'test_page' || orderId === null
         ? {
-            paper: testPaper(receiptWords.name, columns, paperTime(createdAt)),
+            paper: testPaper((await readReceiptWords(tables)).name, columns, paperTime(createdAt)),
             copyNumber: 1,
             lines: [],
             orderNumber: '',
@@ -59,7 +59,7 @@ async function writeOrderPaper(
     const copyNumber = earlier.length + 1;
     const staffName = (await tables.get('staff', record.createdBy))?.name ?? '';
     const paper = receiptPaper({
-      heading: receiptWords,
+      heading: await readReceiptWords(tables),
       order: { ...order, staffName, payments: record.payments },
       orderedAt: paperTime(order.createdAt),
       copyNumber,

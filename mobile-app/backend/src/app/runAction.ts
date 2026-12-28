@@ -1,6 +1,7 @@
 import { RuleError } from '@ruby/business-rules';
 import type { ActionAnswer, ActionInputs, ActionName, ActionResults } from '../bridge/index.ts';
-import { handlers, PinRefused } from './handlers.ts';
+import { PinRefused } from './actorOf.ts';
+import { handlers } from './handlers.ts';
 import type { PhoneApp } from './phoneApp.ts';
 
 /** Runs one request of the screen. It never throws: every failure has a code and plain words. */

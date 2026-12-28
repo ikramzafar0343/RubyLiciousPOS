@@ -2,6 +2,7 @@ import { toPaisa, type Paisa } from '@ruby/business-rules';
 import type { OrderView } from '@ruby/orders';
 import type { OrderRecord } from '../connection/records.ts';
 import { withoutFields, type Transaction } from '../connection/transaction.ts';
+import { moneyTimesOf } from './moneyTimes.ts';
 
 const isOpen = ({ stage }: OrderRecord): boolean => stage !== 'completed' && stage !== 'cancelled';
 const sum = (amounts: ReadonlyArray<{ readonly amountPaisa: Paisa }>): number =>
@@ -13,6 +14,7 @@ export async function putOrder(tables: Transaction, order: OrderRecord): Promise
   const indexed = {
     ...withoutFields(order, ['openSince', 'inReview']),
     shiftIds: [...new Set(shiftIds)],
+    moneyTimes: moneyTimesOf(order),
     ...(isOpen(order) && !order.isHidden ? { openSince: order.createdAt } : {}),
     ...(order.reviewReason !== null && !order.isHidden ? { inReview: order.createdAt } : {}),
   };

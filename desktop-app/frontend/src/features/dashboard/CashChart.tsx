@@ -4,9 +4,8 @@ import { useId, useState, type ReactElement } from 'react';
 import { formatRupees, toPaisa } from '@ruby/business-rules';
 import type { Dashboard, DashboardPeriod } from '@ruby/desktop-backend/bridge';
 import { classNames, HatPattern } from '@ruby/design';
-import { hourOf, weekdayOf } from '@ruby/orders';
+import { chart, hourOf, lineThrough, placesOf, roofFor, weekdayOf, withoutRs } from '@ruby/orders';
 import styles from './CashChart.module.css';
-import { chart, lineThrough, placesOf, roofFor, withoutRs } from './chartMath';
 
 interface CashChartProps {
   readonly dashboard: Dashboard;

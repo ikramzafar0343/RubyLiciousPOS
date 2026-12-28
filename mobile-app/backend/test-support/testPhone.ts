@@ -35,9 +35,10 @@ export class TestPhone {
     this.send = send;
   }
 
-  /** An app that was just installed. */
-  static async install(send: Fetch = noInternet): Promise<TestPhone> {
+  /** An app that was just installed. `prepare` fills its storage as an older version of the app left it. */
+  static async install(send: Fetch = noInternet, prepare?: (factory: IDBFactory) => Promise<void>): Promise<TestPhone> {
     const phone = new TestPhone(send);
+    await prepare?.(phone.factory);
     await phone.open();
     return phone;
   }

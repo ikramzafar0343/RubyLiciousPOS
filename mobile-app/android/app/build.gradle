@@ -1,0 +1,82 @@
+import groovy.json.JsonSlurper
+
+plugins {
+    id 'com.android.application'
+}
+
+def webApp = file('../../frontend')
+def version = new JsonSlurper().parse(new File(webApp, 'package.json')).version as String
+def (major, minor, patch) = version.tokenize('.')*.toInteger()
+
+android {
+    namespace = 'pk.rubylicious.pos'
+    compileSdk = 36
+
+    defaultConfig {
+        // Never change these names: Android would install another app, without the orders of this one.
+        applicationId = 'pk.rubylicious.pos'
+        minSdk = 26
+        targetSdk = 35
+        versionCode = major * 10000 + minor * 100 + patch
+        versionName = version
+    }
+    signingConfigs {
+        // The key is never in this project. Android accepts an update only when it has the same key.
+        release {
+            def keyFile = System.getenv('RUBY_ANDROID_KEY_FILE')
+            if (keyFile) {
+                storeFile = file(keyFile)
+                storePassword = System.getenv('RUBY_ANDROID_KEY_PASSWORD')
+                keyAlias = 'ruby-licious-pos'
+                keyPassword = System.getenv('RUBY_ANDROID_KEY_PASSWORD')
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled = false
+            signingConfig = signingConfigs.release
+        }
+    }
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+    androidResources {
+        // The usual list leaves out folders that begin with "_", and the pages of Next.js are in "_next".
+        ignoreAssetsPattern = '!.git:!.ds_store:!*~'
+    }
+    lint {
+        abortOnError = true
+        warningsAsErrors = false
+    }
+}
+
+/** The built phone app goes into the APK. The service worker is only for browsers. */
+abstract class CopyWebApp extends DefaultTask {
+    @InputDirectory
+    abstract DirectoryProperty getBuilt()
+
+    @OutputDirectory
+    abstract DirectoryProperty getOutput()
+
+    @Inject
+    abstract FileSystemOperations getFiles()
+
+    @TaskAction
+    void copy() {
+        if (!built.file('index.html').get().asFile.exists()) throw new GradleException('Run "pnpm build:phone" first')
+        files.sync {
+            from(built) { exclude 'service-worker.js', 'manifest.webmanifest' }
+            into output.dir('web')
+        }
+    }
+}
+def copyWebApp = tasks.register('copyWebApp', CopyWebApp) {
+    built = new File(webApp, 'out')
+}
+androidComponents {
+    onVariants(selector().all()) { variant ->
+        variant.sources.assets.addGeneratedSourceDirectory(copyWebApp) { it.output }
+    }
+}

@@ -9,6 +9,7 @@ import {
   readSync,
   removeOldData,
   write,
+  type PhoneDevice,
   type Staff,
 } from '@ruby/mobile-database';
 import { startSyncLoop, syncOnce, type SyncLoop, type SyncResult } from '@ruby/sync';
@@ -52,9 +53,11 @@ export class PhoneApp {
     this.session = new StaffSession(database, this.now);
   }
 
-  /** Starts sync when this phone has been set up. Selling never waits for it. */
+  /** Starts sync when this phone has been set up with a cloud. Selling never waits for it. */
   async connect(): Promise<void> {
-    if (this.loop || !(await read(this.database, (tables) => tables.setting('device')))) return;
+    if (this.loop) return;
+    const device = await read(this.database, (tables) => tables.setting('device'));
+    if (!device || device.isAlone) return;
     const job = { store: phoneSyncStore(this.database, this.now), cloud: this.cloud };
     this.loop = startSyncLoop(async (round) => {
       // Stays when saving fails, for example because the storage is full. The loop then tries again.
@@ -135,7 +138,7 @@ export class PhoneApp {
     });
     const { device, people, shift, sync } = facts;
     return {
-      phase: decidePhase(device !== undefined, people.length > 0, sync.lastSuccessAt, staff, shift !== undefined),
+      phase: decidePhase(device, people.length > 0, sync.lastSuccessAt, staff, shift !== undefined),
       phoneName: device?.numberSeries ?? null,
       today: device ? businessDate(this.now(), device.dayEndMinutes) : null,
       staff,
@@ -145,7 +148,13 @@ export class PhoneApp {
         : null,
       openOrders: facts.openOrders,
       sync: {
-        connection: this.last === null ? 'connecting' : this.isOnline() ? 'online' : 'offline',
+        connection: device?.isAlone
+          ? 'none'
+          : this.last === null
+            ? 'connecting'
+            : this.isOnline()
+              ? 'online'
+              : 'offline',
         problem: this.last && this.last.kind !== 'upToDate' ? this.last.code : null,
         waiting: facts.waiting,
         needsReview: facts.needsReview,
@@ -166,13 +175,14 @@ export class PhoneApp {
 }
 
 function decidePhase(
-  isSetUp: boolean,
+  device: PhoneDevice | undefined,
   hasPeople: boolean,
   lastSyncAt: string | null,
   staff: Staff | null,
   hasShift: boolean,
 ): PhonePhase {
-  if (!isSetUp) return 'setup';
+  if (!device) return 'setup';
+  if (!hasPeople && device.isAlone) return 'firstManager';
   if (!hasPeople) return lastSyncAt === null ? 'firstSync' : 'noStaff';
   if (!staff) return 'locked';
   return hasShift ? 'ready' : 'startShift';

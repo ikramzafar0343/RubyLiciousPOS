@@ -2,12 +2,16 @@
 
 import { lazy, Suspense, useEffect, type ReactElement } from 'react';
 import { FirstSync } from '@/features/login/FirstSync';
+import { FirstManagerForm } from '@/features/login/FirstManagerForm';
 import { LockScreen } from '@/features/login/LockScreen';
 import { SetupForm } from '@/features/login/SetupForm';
+import { StartAlone } from '@/features/login/StartAlone';
 import { Message, Welcome } from '@/features/login/Welcome';
 import { StartShiftForm } from '@/features/shifts/StartShiftForm';
 import { ToastProvider } from '@/shared/feedback/ToastProvider';
+import { isAndroidApp } from '@/shared/phone/androidApp';
 import { PhoneProvider, useStatus, useWindowState } from '@/shared/phone/PhoneProvider';
+import { Opening } from './Opening';
 
 /** The selling screens come after the lock screen, so the app opens sooner. They load while the PIN is typed. */
 const loadOpenPhone = () => import('./OpenPhone');
@@ -29,7 +33,7 @@ function PresentWindow(): ReactElement {
   const state = useWindowState();
   switch (state.kind) {
     case 'starting':
-      return <Welcome text="Opening…" />;
+      return <Opening />;
     case 'openElsewhere':
       return (
         <Welcome text="Only one window can sell.">
@@ -65,9 +69,11 @@ function PresentPhase(): ReactElement {
   useEffect(() => void loadOpenPhone(), []);
   switch (phase) {
     case 'setup':
+      return <Welcome text="First start of this phone.">{isAndroidApp() ? <StartAlone /> : <SetupForm />}</Welcome>;
+    case 'firstManager':
       return (
         <Welcome text="First start of this phone.">
-          <SetupForm />
+          <FirstManagerForm />
         </Welcome>
       );
     case 'firstSync':
@@ -87,7 +93,7 @@ function PresentPhase(): ReactElement {
       );
     case 'ready':
       return (
-        <Suspense fallback={<Welcome text="Opening…" />}>
+        <Suspense fallback={<Opening />}>
           <OpenPhone />
         </Suspense>
       );

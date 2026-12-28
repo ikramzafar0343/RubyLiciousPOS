@@ -31,7 +31,7 @@ If a rule here contradicts official documentation, stop and raise it. Do not cho
 - **ARC-02 MUST** The PC and phone exchange data only through the cloud API. Version 1 has no direct link over Wi-Fi, so with no internet they do not see each other's orders until it returns. The screen says so. [P]
 - **ARC-03 MUST** One cloud service, not microservices. No Kafka, Redis or message broker in version 1. [O]
 - **ARC-04 MUST** Business rules (totals, tax, order stages, permissions) live once in `shared/business-rules`. It imports no React, Electron, SQL, browser or network code. [O] *Check:* import-boundary check in CI.
-- **ARC-05 NEVER** Build a native Android app unless a gate in `04-phone-pwa.md` fails on the real phone and the owner agrees. [P]
+- **ARC-05 MUST** The Android app (`mobile-app/android`) only wraps the same phone app. It adds an install file and Bluetooth printing, and nothing else. NEVER write screens, business rules or storage a second time in Android code. The owner asked for an install file on 28 December 2026. [P]
 
 ## Baseline versions
 

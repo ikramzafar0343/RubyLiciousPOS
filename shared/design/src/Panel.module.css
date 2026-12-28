@@ -29,6 +29,20 @@
   background: var(--ivory);
 }
 
+.sideMenu {
+  width: 312px;
+  max-width: calc(100vw - 48px);
+  height: 100dvh;
+  margin: 0 auto 0 0;
+  animation: slideRight var(--calm) var(--ease);
+}
+
+.sideMenu > .content {
+  height: 100%;
+  overflow: hidden;
+  border-radius: 0 36px 36px 0;
+}
+
 /* On a phone it covers the whole screen. */
 @media (max-width: 480px) {
   .drawer > .content {
@@ -110,6 +124,13 @@
 @keyframes slide {
   from {
     transform: translateX(60px);
+    opacity: 0;
+  }
+}
+
+@keyframes slideRight {
+  from {
+    transform: translateX(-60px);
     opacity: 0;
   }
 }

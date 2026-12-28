@@ -18,6 +18,7 @@ Exact versions are pinned in the `package.json` files and `pnpm-lock.yaml`.
 | koffi | 3.5.1 | Pinned. Sends print bytes to the Windows print service. Tried in Wine only |
 | electron-builder | 26.18.0 | Pinned. Packs the app and makes the Windows installer |
 | `@electron/fuses` | 2.1.3 | Pinned. Checks the safety switches in the finished program |
+| Android Gradle plugin, Gradle | 8.13.2, 8.14.9 | Pinned plugin. Builds the Android app with Java 21 and SDK 36 |
 | Fastify, pg | 5.12.10, 8.23.1 | Pinned. Used by the cloud API |
 | fake-indexeddb | 6.2.9 | Pinned, tests only. The storage of Chrome, for tests without a browser |
 | TypeBox, Ajv | 1.4.13, 8.21.0 | Pinned. Data formats and their checks |

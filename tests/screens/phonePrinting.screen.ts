@@ -93,27 +93,3 @@ test('when the connection breaks in the middle, a person says what came out', as
   await paper(/^Receipt, M1-001, .*Sent to printer$/).waitFor();
   assert.equal((await papers()).length, 4);
 });
-
-test('a picture that staff added to a dish is shown from the phone', async () => {
-  const answer = await phone.page.evaluate(async () => {
-    await navigator.serviceWorker.ready;
-    const pictureId = '01900000-0000-7000-8000-0000000000aa';
-    const image = await (await fetch('/logo.webp')).arrayBuffer();
-    const database = await new Promise<IDBDatabase>((resolve) => {
-      const request = indexedDB.open('ruby-licious-pos');
-      request.onsuccess = () => resolve(request.result);
-    });
-    await new Promise<void>((resolve) => {
-      const change = database.transaction('pictures', 'readwrite');
-      change.objectStore('pictures').put({ pictureId, image });
-      change.oncomplete = () => resolve();
-    });
-    database.close();
-    const saved = await fetch(`/saved-pictures/${pictureId}.webp`);
-    const missing = await fetch('/saved-pictures/01900000-0000-7000-8000-0000000000bb.webp');
-    return { size: (await saved.arrayBuffer()).byteLength === image.byteLength, missing: missing.status };
-  });
-  assert.deepEqual(answer, { size: true, missing: 404 });
-  // Chrome writes a line for the picture that is missing on purpose.
-  phone.errors.length = 0;
-});

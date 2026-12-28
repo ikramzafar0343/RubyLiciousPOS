@@ -1,6 +1,7 @@
 'use client';
 
 import { useSyncExternalStore } from 'react';
+import { isAndroidApp } from '@/shared/phone/androidApp';
 
 let waiting: ServiceWorker | null = null;
 let hasFailed = false;
@@ -35,7 +36,8 @@ async function start(): Promise<void> {
 
 function listenToUpdate(listen: () => void): () => void {
   listeners.add(listen);
-  if (!hasStarted && process.env.NODE_ENV === 'production') {
+  // The Android app has its files inside, and Android installs its new versions.
+  if (!hasStarted && process.env.NODE_ENV === 'production' && !isAndroidApp()) {
     hasStarted = true;
     start().catch(() => {
       hasFailed = true;

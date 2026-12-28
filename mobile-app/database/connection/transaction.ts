@@ -10,6 +10,8 @@ import type {
   Settings,
   ShiftRecord,
   StaffRecord,
+  StockItemRecord,
+  StockMovementRecord,
 } from './records.ts';
 
 /** Every table of the phone and what is in it. */
@@ -24,6 +26,8 @@ export interface Tables {
   readonly activity: ActivityRecord;
   readonly approvals: ApprovalRecord;
   readonly prints: PrintRecord;
+  readonly stockItems: StockItemRecord;
+  readonly stockMovements: StockMovementRecord;
   readonly settings: unknown;
 }
 export type TableName = keyof Tables;
@@ -38,6 +42,8 @@ export const tableNames: readonly TableName[] = [
   'activity',
   'approvals',
   'prints',
+  'stockItems',
+  'stockMovements',
   'settings',
 ];
 
@@ -74,6 +80,26 @@ export class Transaction {
   ): Promise<Array<Tables[Name]>> {
     const source = this.transaction.objectStore(name).index(index);
     return answerOf(source.getAll(query, limit) as IDBRequest<Array<Tables[Name]>>);
+  }
+
+  /** From the end of the index, until `limit` records were found. */
+  findLast<Name extends TableName>(
+    name: Name,
+    index: string,
+    query: IDBKeyRange | null,
+    limit: number,
+  ): Promise<Array<Tables[Name]>> {
+    const request = this.transaction.objectStore(name).index(index).openCursor(query, 'prev');
+    const found: Array<Tables[Name]> = [];
+    return new Promise((resolve, reject) => {
+      request.onsuccess = () => {
+        const cursor = request.result;
+        if (cursor) found.push(cursor.value as Tables[Name]);
+        if (cursor && found.length < limit) cursor.continue();
+        else resolve(found);
+      };
+      request.onerror = () => reject(errorOf(request.error));
+    });
   }
 
   range<Name extends TableName>(name: Name, query: IDBKeyRange, limit?: number): Promise<Array<Tables[Name]>> {

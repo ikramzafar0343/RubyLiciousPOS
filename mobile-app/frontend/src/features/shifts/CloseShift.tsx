@@ -5,7 +5,7 @@ import { formatRupees, toPaisa, type Paisa } from '@ruby/business-rules';
 import type { ShiftView } from '@ruby/mobile-backend/bridge';
 import { Button, classNames, Dialog, TextField } from '@ruby/design';
 import { useCartState } from '@/shared/cart/CartProvider';
-import { replaceWith } from '@/shared/navigation/useView';
+import { openModule } from '@/shared/navigation/useView';
 import { ask } from '@/shared/phone/bridge';
 import { useStatus } from '@/shared/phone/PhoneProvider';
 import { useSubmit } from '@/shared/phone/useSubmit';
@@ -31,7 +31,7 @@ export function CloseShift({ shift, expected }: CloseShiftProps): ReactElement {
     async () => {
       const answer = await ask('closeShift', { shiftId: shift.shiftId, countedPaisa: counted ?? toPaisa(0) });
       if (!answer.ok) return answer;
-      replaceWith('menu');
+      openModule('menu');
       return ask('signOut', null);
     },
     () => setIsAsking(false),
@@ -73,7 +73,7 @@ export function CloseShift({ shift, expected }: CloseShiftProps): ReactElement {
               You counted <b>{formatRupees(counted ?? toPaisa(0))}</b>. {gapText(difference)} A closed shift cannot be
               changed.
             </p>
-            {sync.waiting > 0 && (
+            {sync.waiting > 0 && sync.connection !== 'none' && (
               <p>
                 {countText(sync.waiting, 'change is', 'changes are')} not synced yet. Everything stays on this phone.
                 Open the app where the internet works, so it can sync.
