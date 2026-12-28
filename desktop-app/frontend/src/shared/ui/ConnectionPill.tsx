@@ -48,6 +48,7 @@ export function SyncFacts(): ReactElement {
     ['Printer', 'Not connected yet'],
     ['Waiting to print', countText(waitingToPrint, 'paper', 'papers')],
   ];
+  const isNew = sync.problem === 'setupCodeNeeded';
   const clockMinutes = Math.round(Math.abs(sync.clockDifferenceSeconds ?? 0) / 60);
   return (
     <div>
@@ -62,6 +63,11 @@ export function SyncFacts(): ReactElement {
       {sync.needsReview > 0 && (
         <p role="alert" className={styles['alert']}>
           {countText(sync.needsReview, 'order needs', 'orders need')} a check in the cloud. Tell your support person.
+        </p>
+      )}
+      {isNew && (
+        <p role="alert" className={styles['alert']}>
+          A backup was put back on this PC. A manager must enter a new setup code in Settings, Printer and sync.
         </p>
       )}
       {clockMinutes >= 2 && (

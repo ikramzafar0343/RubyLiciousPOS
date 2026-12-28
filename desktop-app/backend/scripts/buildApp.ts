@@ -22,8 +22,12 @@ const shared: BuildOptions = {
 await Promise.all([
   build({
     ...shared,
-    entryPoints: [join(root, 'src/shell/main.ts')],
-    outfile: join(dist, 'main.mjs'),
+    entryPoints: {
+      main: join(root, 'src/shell/main.ts'),
+      backupWorker: join(root, 'src/features/backup/backupWorker.ts'),
+    },
+    outdir: dist,
+    outExtension: { '.js': '.mjs' },
     format: 'esm',
     external: ['electron', 'better-sqlite3'],
     // Some packages still use `require`, which an ES module does not have.

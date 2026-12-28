@@ -7,25 +7,40 @@ export const devicePaths = {
   setupCodes: '/api/v1/devices/setup-codes',
   devices: '/api/v1/devices',
   block: '/api/v1/devices/block',
+  replace: '/api/v1/devices/replace',
 } as const;
 export const maximumDevices = 100;
 
 const sha256 = Type.String({ pattern: '^[0-9a-f]{64}$' });
 const deviceKind = oneOf(['counter', 'phone']);
+const numberSeries = Type.String({ pattern: '^[A-Z][1-9][0-9]{0,2}$' });
+
+/** The ID and series that a PC chose itself after a backup was put back, and the ones it had before (SYN-21). */
+const restoredIdentity = {
+  deviceId: uuid,
+  numberSeries,
+  previous: Type.Array(Type.Object({ deviceId: uuid, numberSeries }, closed), { minItems: 1, maxItems: 50 }),
+};
+/** Sent with the old login of the same PC. */
+export const restoredDeviceSchema = Type.Object({ ...restoredIdentity, credentialHash: sha256 }, closed);
 
 /**
  * The new device makes its own login and sends only the hash. If the answer is lost, sending the same
  * request again gives the same device.
  */
 export const setupRequestSchema = Type.Object(
-  { code: Type.String({ pattern: '^[0-9A-Z]{10}$' }), credentialHash: sha256 },
+  {
+    code: Type.String({ pattern: '^[0-9A-Z]{10}$' }),
+    credentialHash: sha256,
+    restored: Type.Optional(Type.Object(restoredIdentity, closed)),
+  },
   closed,
 );
 export const setupResponseSchema = Type.Object(
   {
     restaurantName: text(80),
     deviceId: uuid,
-    numberSeries: Type.String({ pattern: '^[A-Z][1-9][0-9]{0,2}$' }),
+    numberSeries,
     dayEndMinutes: Type.Integer({ minimum: 0, maximum: 719 }),
   },
   closed,
@@ -49,7 +64,7 @@ export const deviceListSchema = Type.Object(
           deviceId: uuid,
           name: text(60),
           numberSeries: text(4),
-          status: oneOf(['active', 'blocked']),
+          status: oneOf(['active', 'blocked', 'replaced']),
           lastSeenAt: textOrNull(30),
         },
         closed,
@@ -61,6 +76,7 @@ export const deviceListSchema = Type.Object(
 );
 
 export type DeviceKind = Static<typeof deviceKind>;
+export type RestoredDevice = DeepReadonly<Static<typeof restoredDeviceSchema>>;
 export type SetupRequest = DeepReadonly<Static<typeof setupRequestSchema>>;
 export type SetupResponse = DeepReadonly<Static<typeof setupResponseSchema>>;
 export type SetupCodeRequest = DeepReadonly<Static<typeof setupCodeRequestSchema>>;

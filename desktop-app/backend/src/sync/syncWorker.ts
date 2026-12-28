@@ -16,9 +16,14 @@ const pauseWhenUpToDateMs = 15_000;
 
 /**
  * Keeps this PC and the cloud the same. It never gives up and never deletes an entry. Selling does not wait
- * for it: network waits happen outside every database transaction.
+ * for it: network waits happen outside every database transaction. `register` runs before each round. After a
+ * backup was put back, it makes the new ID of this PC known to the cloud.
  */
-export function startSyncWorker(database: SqliteDatabase, cloud: SyncCloud): SyncWorker {
+export function startSyncWorker(
+  database: SqliteDatabase,
+  cloud: SyncCloud,
+  register: (signal: AbortSignal) => Promise<SyncResult> = () => Promise.resolve({ kind: 'upToDate' }),
+): SyncWorker {
   const stopping = new AbortController();
   const isStopping = (): boolean => stopping.signal.aborted;
   let last: SyncResult | null = null;
@@ -49,7 +54,11 @@ export function startSyncWorker(database: SqliteDatabase, cloud: SyncCloud): Syn
     };
     while (!isStopping()) {
       const wakesBefore = wakesAsked;
-      last = await syncSafely({ database, cloud, signal: stopping.signal, batchSize, onProgress });
+      const job = { database, cloud, signal: stopping.signal, batchSize, onProgress };
+      last = await syncSafely(async () => {
+        const registered = await register(stopping.signal);
+        return registered.kind === 'upToDate' ? syncOnce(job) : registered;
+      });
       failures = last.kind === 'upToDate' ? 0 : failures + 1;
       if (last.kind === 'upToDate') size.reset();
       if (last.kind === 'unknown' && last.retryAfterSeconds === 0) size.requestBroke();
@@ -74,9 +83,9 @@ export function startSyncWorker(database: SqliteDatabase, cloud: SyncCloud): Syn
 }
 
 /** A local fault, such as a full disk, must be shown and tried again. It must not end the worker. */
-async function syncSafely(job: Parameters<typeof syncOnce>[0]): Promise<SyncResult> {
+async function syncSafely(work: () => Promise<SyncResult>): Promise<SyncResult> {
   try {
-    return await syncOnce(job);
+    return await work();
   } catch (error) {
     const code = error instanceof Error && 'code' in error ? String(error.code) : 'localFault';
     return { kind: 'unknown', code, retryAfterSeconds: 0 };

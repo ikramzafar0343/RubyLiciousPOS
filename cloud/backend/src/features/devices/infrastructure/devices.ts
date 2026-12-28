@@ -17,8 +17,16 @@ export async function requireActiveDevice(client: PoolClient, deviceId: string):
   );
   const [row] = result.rows;
   if (!row) throw new Error('The verified device was not found');
+  if (row.status === 'replaced') {
+    throw new ApiProblem(403, 'deviceReplaced', 'This device was put back from a backup and has a new ID');
+  }
   if (row.status !== 'active') throw new ApiProblem(403, 'deviceBlocked', 'This device is blocked');
   return { confirmedSequence: toSafeNumber(row.last_sequence), staffVersion: row.staff_version };
+}
+
+export async function readDeviceName(client: PoolClient, deviceId: string): Promise<string> {
+  const result = await client.query<{ name: string }>('SELECT name FROM devices WHERE device_id = $1', [deviceId]);
+  return result.rows[0]?.name ?? 'Counter';
 }
 
 export async function readDevices(client: PoolClient): Promise<DeviceList['devices']> {
@@ -26,7 +34,7 @@ export async function readDevices(client: PoolClient): Promise<DeviceList['devic
     deviceId: string;
     name: string;
     numberSeries: string;
-    status: 'active' | 'blocked';
+    status: 'active' | 'blocked' | 'replaced';
     lastSeenAt: Date | null;
   }>(
     `SELECT device_id AS "deviceId", name, number_series AS "numberSeries", status, last_seen_at AS "lastSeenAt"

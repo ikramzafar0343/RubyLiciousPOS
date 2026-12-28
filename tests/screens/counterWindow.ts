@@ -67,6 +67,13 @@ export class CounterWindow {
     rmSync(this.dataFolder, { recursive: true, force: true });
   }
 
+  /** Answers the next Windows file or folder dialog, which a test cannot click. */
+  async chooseNext(path: string): Promise<void> {
+    await this.app?.evaluate(({ dialog }, chosen) => {
+      dialog.showOpenDialog = () => Promise.resolve({ canceled: false, filePaths: [chosen] });
+    }, path);
+  }
+
   button = (name: string | RegExp) => this.page.getByRole('button', { name, exact: typeof name === 'string' });
 
   async goTo(module: string): Promise<void> {

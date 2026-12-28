@@ -39,6 +39,17 @@ export function readEntriesFrom(
   );
 }
 
+/** The number of the last entry made under one ID, or null if there is none. */
+export function readLastSequence(database: SqliteDatabase, deviceId: string): number | null {
+  const row = database.prepare('SELECT max(sequence) AS last FROM sync_outbox WHERE device_id = ?').get(deviceId);
+  return (row as { last: number | null }).last;
+}
+
+/** True for an entry made on this PC, also one from before a backup was put back. */
+export function isOwnEntry(database: SqliteDatabase, mutationId: string): boolean {
+  return database.prepare('SELECT 1 FROM sync_outbox WHERE mutation_id = ?').get(mutationId) !== undefined;
+}
+
 function toEntries(rows: unknown[]): SyncEntry[] {
   return (rows as OutboxRow[]).map((row) => ({ ...row, payload: JSON.parse(row.payload) as SyncEntry['payload'] }));
 }

@@ -41,6 +41,8 @@ const words: Readonly<Record<string, string>> = {
   pinLocked: 'Too many wrong PINs, had to wait',
   pinInUse: 'Tried a PIN that is already used',
   setupCodeMade: 'Made a setup code',
+  backupRestored: 'Put back a backup, counter',
+  backupFolderChanged: 'Changed the backups,',
 };
 
 export function ActivityList(): ReactElement {

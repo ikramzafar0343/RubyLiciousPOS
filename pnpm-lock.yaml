@@ -98,6 +98,9 @@ importers:
         specifier: 1.4.13
         version: 1.4.13
     devDependencies:
+      '@types/better-sqlite3':
+        specifier: 9.6.0
+        version: 9.6.0
       electron:
         specifier: 45.8.2
         version: 45.8.2

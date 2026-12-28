@@ -1,4 +1,4 @@
-import { businessDate, checkPermission, RuleError, type StaffAction } from '@ruby/business-rules';
+import { businessDate, RuleError } from '@ruby/business-rules';
 import type { ManagerProof } from '@ruby/contracts';
 import {
   countOrders,
@@ -22,9 +22,8 @@ import {
   readCashMovements,
   readDrawerMoney,
   searchOrders,
-  type Staff,
 } from '@ruby/desktop-database';
-import type { ActionInput, ActionName, ActionResults } from '../bridge/index.ts';
+import type { ActionName } from '../bridge/index.ts';
 import { deleteProduct, savePicture, saveProduct } from '../features/menu/menu.ts';
 import { changeOrder } from '../features/orders/changeOrder.ts';
 import { saveNewOrder } from '../features/orders/saveNewOrder.ts';
@@ -33,16 +32,13 @@ import { setUpCounter } from '../features/setup/setUpCounter.ts';
 import { endShift, moveCash, requireShift, startShift } from '../features/shifts/shifts.ts';
 import { logActivity, type Actor } from '../features/staff/approval.ts';
 import { deleteStock, moveStock, saveStock } from '../features/stock/stock.ts';
+import { backupActions } from './backupActions.ts';
 import type { CounterApp } from './counterApp.ts';
+import { requirePermission, type Handler } from './handler.ts';
 import { PinRefused } from './pinRefused.ts';
 import { changeStaff } from './staffActions.ts';
 
-type Handlers = {
-  readonly [Name in ActionName]: (
-    app: CounterApp,
-    input: ActionInput<Name>,
-  ) => ActionResults[Name] | Promise<ActionResults[Name]>;
-};
+type Handlers = { readonly [Name in ActionName]: Handler<Name> };
 
 const pageSize = 20;
 const boardLimit = 100;
@@ -55,6 +51,7 @@ export const handlers: Handlers = {
     app.session.touch();
   },
   setUp: async (app, { address, code }) => {
+    if (app.status().phase !== 'setup') throw new RuleError('setupNotPossible', 'This PC cannot be set up now');
     const { origin } = readCloudUrl(address);
     const result = await setUpCounter(app.database, app.keeper, origin, code, app.closing.signal);
     if (result.kind === 'ready') {
@@ -63,6 +60,7 @@ export const handlers: Handlers = {
     }
     return result;
   },
+  ...backupActions,
   addFirstManager: (app, { pin, ...person }) => {
     if (!isDeviceSetUp(app.database)) throw new RuleError('deviceNotSetUp', 'Set up this PC first');
     return changeStaff(app, { ...person, role: 'manager', isActive: true, newPin: pin }, null);
@@ -87,7 +85,11 @@ export const handlers: Handlers = {
   moveCash: async (app, { manager, ...movement }) => {
     moveCash(app.database, movement, await actorOf(app, manager), app.now());
   },
-  closeShift: (app, input) => endShift(app.database, input, app.session.requireStaff(), app.now()),
+  closeShift: (app, input) => {
+    const answer = endShift(app.database, input, app.session.requireStaff(), app.now());
+    void app.backups?.make('shift');
+    return answer;
+  },
 
   readMenu: (app) => {
     app.session.requireStaff();
@@ -196,14 +198,6 @@ export const handlers: Handlers = {
 };
 
 const todayOf = (app: CounterApp): string => businessDate(app.now(), readDevice(app.database).dayEndMinutes);
-
-function requirePermission(app: CounterApp, action: StaffAction): Staff {
-  const staff = app.session.requireStaff();
-  if (checkPermission(staff.role, action) !== 'allowed') {
-    throw new RuleError('staffNotAllowed', 'Only a manager can do this');
-  }
-  return staff;
-}
 
 /** Checks the manager's PIN again for every action, also when it is only a repeat after a lost answer. */
 async function actorOf(app: CounterApp, proof: ManagerProof | null): Promise<Actor> {

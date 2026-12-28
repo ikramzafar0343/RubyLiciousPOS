@@ -11,5 +11,10 @@ export {
   type StaffChangeResult,
   type StaffForm,
 } from './src/features/staff/staffChanges.ts';
+export { Backups } from './src/features/backup/backups.ts';
+export { runBackup } from './src/features/backup/runBackup.ts';
+export { openSafely } from './src/features/backup/openSafely.ts';
+export { finishRestore, RestoreAttempt } from './src/features/backup/restoreBackup.ts';
+export { registerRestored, registerWithCode } from './src/features/setup/registerRestored.ts';
 export { StaffSession, type SignInResult } from './src/features/staff/staffSession.ts';
 export type { SecretKeeper } from './src/security/secretKeeper.ts';

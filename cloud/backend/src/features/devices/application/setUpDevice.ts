@@ -1,16 +1,18 @@
 import { createHash } from 'node:crypto';
 import { createUuidV7 } from '@ruby/business-rules';
-import type { SetupRequest, SetupResponse } from '@ruby/contracts';
-import type { Pool } from 'pg';
+import type { RestoredDevice, SetupRequest, SetupResponse } from '@ruby/contracts';
+import type { Pool, PoolClient } from 'pg';
 import { logAccess } from '../../../platform/accessLog.ts';
 import { hasCode, inRestaurant, lockRestaurant } from '../../../platform/database.ts';
 import { ApiProblem } from '../../../platform/problem.ts';
 import { insertDevice, readSetup } from '../infrastructure/devices.ts';
+import { addRestored, explain, isAlreadyAdded } from './restoreDevice.ts';
 import {
   findRestaurantBySetupCode,
   isMakerStillTrusted,
   lockSetupCode,
   useSetupCode,
+  type SetupCode,
 } from '../infrastructure/setupCodes.ts';
 
 /**
@@ -33,8 +35,13 @@ export async function setUpDevice(pool: Pool, request: SetupRequest, now: Date):
       }
       if (code.isExpired || !(await isMakerStillTrusted(client, code))) throw setupCodeInvalid();
 
+      const { credentialHash, restored } = request;
+      if (restored) {
+        const answer = await setUpRestored(client, restaurantId, code, { ...restored, credentialHash });
+        await useSetupCode(client, codeHash, restored.deviceId);
+        return answer;
+      }
       const deviceId = createUuidV7(now);
-      const { credentialHash } = request;
       await insertDevice(client, { restaurantId, deviceId, name: code.deviceName, kind: code.kind, credentialHash });
       await useSetupCode(client, codeHash, deviceId);
       await logAccess(client, {
@@ -49,8 +56,20 @@ export async function setUpDevice(pool: Pool, request: SetupRequest, now: Date):
   } catch (error) {
     // This login already belongs to a device. A correct device never sends one login with two codes.
     if (hasCode(error, ['23505']) && error.constraint === 'devices_credential_hash_key') throw setupCodeInvalid();
-    throw error;
+    throw request.restored ? explain(error) : error;
   }
+}
+
+/** A backup put back on another PC. The manager who made the code decided that this PC takes over. */
+async function setUpRestored(
+  client: PoolClient,
+  restaurantId: string,
+  code: SetupCode,
+  request: RestoredDevice,
+): Promise<SetupResponse> {
+  if (code.kind !== 'counter') throw setupCodeInvalid();
+  if (await isAlreadyAdded(client, request)) return (await readSetup(client, request.deviceId)).answer;
+  return addRestored(client, restaurantId, code.deviceName, code.createdBy, request);
 }
 
 const setupCodeInvalid = (): ApiProblem =>

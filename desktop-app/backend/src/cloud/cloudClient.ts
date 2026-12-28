@@ -16,6 +16,7 @@ import {
   type ChangesResponse,
   type DeviceList,
   type Problem,
+  type RestoredDevice,
   type SendEntriesRequest,
   type SendEntriesResponse,
   type SetupCodeRequest,
@@ -89,6 +90,17 @@ export function createCloudClient(address: string, credential: string): CloudCli
     listDevices: (signal) => read(devicePaths.devices, isDeviceList, signal),
     blockDevice: (request, signal) => send(devicePaths.block, isBlockResponse, request, signal),
   };
+}
+
+/** Sent with the login that this PC had before a backup was put back. */
+export function sendReplacement(
+  address: string,
+  oldLogin: string,
+  request: RestoredDevice,
+  signal: AbortSignal,
+): Promise<CloudAnswer<SetupResponse>> {
+  const url = new URL(devicePaths.replace, readAddress(address));
+  return post(url, isSetupResponse, request, { authorization: `Bearer ${oldLogin}` }, signal);
 }
 
 /** The only request without a device login, because it creates one. */

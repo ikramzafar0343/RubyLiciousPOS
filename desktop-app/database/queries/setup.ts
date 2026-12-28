@@ -41,9 +41,10 @@ export function finishSetup(database: SqliteDatabase, answer: SetupResponse, enc
   });
 }
 
-export function readEncryptedLogin(database: SqliteDatabase): Uint8Array {
+/** Null right after a backup was put back, until the PC makes a new login. */
+export function readEncryptedLogin(database: SqliteDatabase): Uint8Array | null {
   const row = database.prepare('SELECT encrypted_login AS login FROM device').get() as
     { login: Uint8Array | null } | undefined;
-  if (!row?.login) throw new DatabaseError('deviceNotSetUp', 'This PC has not been set up yet');
+  if (!row) throw new DatabaseError('deviceNotSetUp', 'This PC has not been set up yet');
   return row.login;
 }

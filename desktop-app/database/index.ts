@@ -32,8 +32,10 @@ export {
 export {
   addDownloadedOrder,
   confirmEntry,
+  isOwnEntry,
   readEntriesFrom,
   readFeedPlace,
+  readLastSequence,
   readSyncStatus,
   readWaitingEntries,
   saveClockDifference,
@@ -117,3 +119,19 @@ export {
   type ActivityRow,
   type OrderedItem,
 } from './queries/reports.ts';
+export { checkDatabaseFile, copyDatabase, isDamaged, needsMigration } from './backup/copyDatabase.ts';
+export {
+  forgetUnfinishedWork,
+  isRegistered,
+  readBackupFacts,
+  readBackupFolder,
+  readPreviousDevices,
+  readUsedSeries,
+  replaceIdentity,
+  saveBackupFolder,
+  saveNumberSeries,
+  saveOwnLogin,
+  saveRegistered,
+  type BackupFacts,
+  type PreviousDevice,
+} from './queries/identity.ts';

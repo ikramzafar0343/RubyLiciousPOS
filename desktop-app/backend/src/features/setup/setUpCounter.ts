@@ -3,13 +3,13 @@ import { readSetupCode, RuleError } from '@ruby/business-rules';
 import {
   finishSetup,
   isDeviceSetUp,
-  readEncryptedLogin,
   readPendingSetup,
   savePendingSetup,
   type SqliteDatabase,
 } from '@ruby/desktop-database';
 import { createCloudClient, sendSetup, type CloudClient } from '../../cloud/cloudClient.ts';
 import type { SecretKeeper } from '../../security/secretKeeper.ts';
+import { prepareOwnLogin } from './registerRestored.ts';
 
 export type SetupResult =
   | { readonly kind: 'ready'; readonly restaurantName: string; readonly numberSeries: string }
@@ -82,5 +82,5 @@ export async function connectToCloud(
   keeper: SecretKeeper,
   address: string,
 ): Promise<CloudClient> {
-  return createCloudClient(address, await keeper.decrypt(readEncryptedLogin(database)));
+  return createCloudClient(address, await prepareOwnLogin(database, keeper));
 }

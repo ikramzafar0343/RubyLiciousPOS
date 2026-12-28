@@ -44,4 +44,6 @@ export type {
   StageCount,
   StockItem,
 } from '@ruby/desktop-database';
+export type { BackupPreview } from '../features/backup/restoreBackup.ts';
+export type { BackupStatus } from '../features/backup/backups.ts';
 export type { CashPoint, Dashboard, DashboardPeriod } from '../features/reports/dashboard.ts';

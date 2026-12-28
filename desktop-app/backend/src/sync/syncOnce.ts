@@ -12,9 +12,12 @@ import {
   applyStaffList,
   confirmEntry,
   inTransaction,
+  isOwnEntry,
   readDevice,
   readEntriesFrom,
   readFeedPlace,
+  readLastSequence,
+  readPreviousDevices,
   readStaffVersion,
   readWaitingEntries,
   saveClockDifference,
@@ -46,7 +49,7 @@ const maximumEntryBytes = maximumRequestBytes - 1_024;
 
 /** Sends everything that is waiting, then reads everything new. Stops at the first problem. */
 export async function syncOnce(job: SyncJob): Promise<SyncResult> {
-  const sent = await sendWaiting(job, null);
+  const sent = await sendEverything(job);
   if (sent.kind !== 'upToDate') return sent;
   const read = await readNewChanges(job);
   if (read.kind !== 'upToDate') return read;
@@ -54,14 +57,23 @@ export async function syncOnce(job: SyncJob): Promise<SyncResult> {
   return read;
 }
 
+/** First what is left from before a backup was put back, then the entries of this PC as it is now. */
+async function sendEverything(job: SyncJob): Promise<SyncResult> {
+  const previous = readPreviousDevices(job.database).reverse();
+  for (const { deviceId } of [...previous, readDevice(job.database)]) {
+    const sent = await sendWaiting(job, deviceId, null);
+    if (sent.kind !== 'upToDate') return sent;
+  }
+  return { kind: 'upToDate' };
+}
+
 /**
  * Sends entries in order, one request at a time. An entry is marked confirmed only after the cloud says so.
  * With `resendFrom`, it starts at that number even if those entries were confirmed before. This happens
  * when the cloud was restored from a backup and asks for entries it no longer has.
  */
-async function sendWaiting(job: SyncJob, resendFrom: number | null): Promise<SyncResult> {
+async function sendWaiting(job: SyncJob, deviceId: string, resendFrom: number | null): Promise<SyncResult> {
   const { database, cloud, signal, batchSize } = job;
-  const { deviceId } = readDevice(database);
   let next = resendFrom;
   for (;;) {
     const found =
@@ -134,21 +146,33 @@ async function readNewChanges(job: SyncJob): Promise<SyncResult> {
       if (answer.kind !== 'refused' || answer.code !== 'feedChanged' || place.position === 0) return toResult(answer);
       // The cloud was restored from a backup. Reading again from the start is safe: known orders are kept.
       saveFeedPlace(database, { position: 0, mark: '' });
+      const sent = await checkPreviousDevices(job);
+      if (sent.kind !== 'upToDate') return sent;
       continue;
     }
     if (answer.body.nextPosition < place.position) return unknown('answerGoesBackwards');
-    applyChanges(database, deviceId, answer.body);
+    applyChanges(database, answer.body);
     if (answer.body.nextPosition > place.position) job.onProgress?.();
 
     const [missing] = readEntriesFrom(database, deviceId, answer.body.confirmedSequence + 1, 1);
     if (missing && !resent) {
       resent = true;
-      const sent = await sendWaiting(job, missing.sequence);
+      const sent = await sendWaiting(job, deviceId, missing.sequence);
       if (sent.kind !== 'upToDate') return sent;
     }
     if (!answer.body.hasMore) return readStaffIfNew(job, answer.body.staffVersion);
     if (answer.body.nextPosition === place.position) return unknown('answerDoesNotMove');
   }
+}
+
+/** Sends the last entry of each earlier ID again. If the cloud lost older ones too, it asks for them. */
+async function checkPreviousDevices(job: SyncJob): Promise<SyncResult> {
+  for (const { deviceId } of readPreviousDevices(job.database)) {
+    const last = readLastSequence(job.database, deviceId);
+    const sent = last === null ? null : await sendWaiting(job, deviceId, last);
+    if (sent && sent.kind !== 'upToDate') return sent;
+  }
+  return { kind: 'upToDate' };
 }
 
 async function readStaffIfNew(job: SyncJob, staffVersion: string): Promise<SyncResult> {
@@ -159,10 +183,10 @@ async function readStaffIfNew(job: SyncJob, staffVersion: string): Promise<SyncR
   return { kind: 'upToDate' };
 }
 
-function applyChanges(database: SqliteDatabase, ownDeviceId: string, page: ChangesResponse): void {
+function applyChanges(database: SqliteDatabase, page: ChangesResponse): void {
   inTransaction(database, () => {
     for (const change of page.changes) {
-      if (change.entry.deviceId === ownDeviceId) continue;
+      if (isOwnEntry(database, change.entry.mutationId)) continue;
       const checksum = createHash('sha256').update(canonicalJson(change.entry)).digest('hex');
       addDownloadedOrder(database, change, checksum);
     }

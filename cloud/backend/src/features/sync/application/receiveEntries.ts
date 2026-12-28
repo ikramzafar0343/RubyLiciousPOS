@@ -14,6 +14,7 @@ import type { Pool, PoolClient } from 'pg';
 import { inRestaurant } from '../../../platform/database.ts';
 import { ApiProblem } from '../../../platform/problem.ts';
 import type { VerifiedDevice } from '../../devices/identifyDevice.ts';
+import { requireActiveDevice } from '../../devices/infrastructure/devices.ts';
 import { findOrderProblem } from '../domain/checkOrder.ts';
 import { checkVersion } from '../domain/checkVersion.ts';
 import { planBatch, type BatchRefusal, type FingerprintedEntry } from '../domain/planBatch.ts';
@@ -40,7 +41,7 @@ export async function receiveEntries(
   request: SendEntriesRequest,
   now: Date,
 ): Promise<SendEntriesResponse> {
-  checkEnvelopes(device, request.entries);
+  const authorId = checkEnvelopes(request.entries);
   const batch = request.entries.map((entry) => ({ entry, fingerprint: fingerprintOf(entry) }));
   const clockDifferenceSeconds = Math.round((Date.parse(request.deviceTime) - now.getTime()) / 1_000);
   if (!Number.isSafeInteger(clockDifferenceSeconds)) {
@@ -48,12 +49,12 @@ export async function receiveEntries(
   }
 
   return inRestaurant(pool, device.restaurantId, async (client) => {
-    const locked = await lockDevice(client, device.deviceId);
+    const locked = await lockAuthor(client, device.deviceId, authorId);
     const receipts = await findReceipts(
       client,
       batch.map(({ entry }) => entry.mutationId),
     );
-    const plan = planBatch(batch, device.deviceId, locked.lastSequence, receipts);
+    const plan = planBatch(batch, authorId, locked.lastSequence, receipts);
     if (plan.kind === 'refused') throw refuse(plan.code, plan.expectedSequence);
 
     const reasons = await applyEntries(client, device.restaurantId, locked, plan.fresh);
@@ -69,7 +70,7 @@ export async function receiveEntries(
     if (results.length > 0) await insertReceipts(client, device.restaurantId, plan.fresh, results);
 
     const confirmedSequence = results.at(-1)?.sequence ?? locked.lastSequence;
-    await updateDevice(client, device.deviceId, confirmedSequence, clockDifferenceSeconds);
+    await updateDevice(client, authorId, confirmedSequence, clockDifferenceSeconds);
     await addToFeed(
       client,
       device.restaurantId,
@@ -79,21 +80,43 @@ export async function receiveEntries(
   });
 }
 
-function checkEnvelopes(device: VerifiedDevice, entries: readonly ReceivedEntry[]): void {
-  if (entries.some((entry) => entry.deviceId !== device.deviceId)) {
-    throw new ApiProblem(403, 'deviceMismatch', 'These entries belong to a different device');
+/**
+ * The device that made the entries: the sender itself, or an ID that the sender had before a backup was put
+ * back. `isTrusted` is false for a blocked device, whose sales go to review only (SYN-20).
+ */
+async function lockAuthor(client: PoolClient, senderId: string, authorId: string): Promise<Author> {
+  if (authorId === senderId) {
+    const own = await lockDevice(client, senderId);
+    return { ...own, isTrusted: own.status === 'active' };
   }
+  const author = await lockDevice(client, authorId);
+  if (author.replacedBy !== senderId) throw notYours();
+  await requireActiveDevice(client, senderId);
+  return { ...author, isTrusted: author.status === 'replaced' };
+}
+
+interface Author extends LockedDevice {
+  readonly isTrusted: boolean;
+}
+
+const notYours = (): ApiProblem => new ApiProblem(403, 'deviceMismatch', 'These entries belong to a different device');
+
+/** Returns the one device that made all these entries. */
+function checkEnvelopes(entries: readonly ReceivedEntry[]): string {
+  const authorId = entries[0]?.deviceId ?? '';
+  if (entries.some((entry) => entry.deviceId !== authorId)) throw notYours();
   // Only a newer version waits: it works again when the cloud is updated. See findEntryProblem for older ones.
   if (entries.some((entry) => checkVersion(entry.schemaVersion) === 'tooNew')) {
     throw new ApiProblem(409, 'schemaVersionUnsupported', 'This app version cannot sync with the cloud');
   }
+  return authorId;
 }
 
 /** Saves what it can. Returns the reason for every entry that a person must look at instead. */
 async function applyEntries(
   client: PoolClient,
   restaurantId: string,
-  device: LockedDevice,
+  device: Author,
   fresh: readonly FingerprintedEntry[],
 ): Promise<ReadonlyMap<string, string>> {
   if (fresh.length === 0) return new Map();
@@ -132,8 +155,8 @@ async function applyEntries(
   return goThrough((order) => tryInsertOrders(client, restaurantId, [order]));
 }
 
-function findEntryProblem(entry: ReceivedEntry, device: LockedDevice, role: StaffRole | undefined): string | null {
-  if (device.isBlocked) return 'deviceBlocked';
+function findEntryProblem(entry: ReceivedEntry, device: Author, role: StaffRole | undefined): string | null {
+  if (!device.isTrusted) return 'deviceBlocked';
   // Updating the app cannot change a saved entry, so refusing it would block this device for ever.
   if (checkVersion(entry.schemaVersion) === 'tooOld') return 'schemaVersionTooOld';
   if (entry.kind !== 'orderCreated') return 'kindUnknown';

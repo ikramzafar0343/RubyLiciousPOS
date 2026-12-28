@@ -84,6 +84,14 @@ export const actionInputs = {
   readStatus: nothing,
   touch: nothing,
   setUp: Type.Object({ address: text(200), code: text(40) }, closed),
+  registerWithCode: Type.Object({ code: text(40) }, closed),
+  listBackups: nothing,
+  /** One of the listed backups, or null to choose a file in a Windows dialog. */
+  openBackup: Type.Object({ name: textOrNull(60) }, closed),
+  restoreBackup: Type.Object({ staffId: uuid, pin: staffPin }, closed),
+  makeBackup: nothing,
+  /** Opens the folder dialog of Windows, or stops making a second copy. */
+  chooseBackupFolder: Type.Object({ isWanted: Type.Boolean() }, closed),
   addFirstManager: Type.Object({ ...staffForm, pin: staffPin }, closed),
   signIn: Type.Object({ staffId: uuid, pin: staffPin }, closed),
   signOut: nothing,

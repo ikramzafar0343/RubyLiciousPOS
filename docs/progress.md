@@ -60,7 +60,7 @@ Real counter code and SQLite files, the real API and a real PostgreSQL 18.7, all
 | Counter app stopped by force while downloading 500 | All 500 arrive |
 | Cloud put back from an older copy | Counters send the missing orders again, notice the change by themselves and read everything again |
 | Database connections that go silent without closing | Given up after 1.5 seconds. Work continues on new ones |
-| Counter PC put back from an older copy | Refused with a clear code. See "Not built yet" |
+| Counter PC put back from an older copy by hand, not with the app | Refused with a clear code |
 | A bad order in the middle | Goes to Needs review. The others continue |
 
 A second reviewer checked the sync and database code, found 9 problems, and checked the fixes again. Sending 50 orders took about 0.05 seconds on the test machine.
@@ -88,6 +88,19 @@ A second reviewer checked the sync and database code, found 9 problems, and chec
 
 The second reviewer checked this part twice. The first check found 8 problems and the second found 3 small ones. All 11 are fixed and tested, but the last 3 fixes have no further review.
 
+## Backup and restore test results
+
+| Test | Result |
+|---|---|
+| Backup while the app is open, checked before it counts as a backup | Works |
+| 14 daily and 8 weekly backups are kept | Works |
+| Second copy on another folder, and a clear message when it fails | Works. On a real second disk it has not run |
+| Update of the PC database fails | The backup made just before is put back |
+| Damaged database file | The app opens, keeps the damaged file, and offers the backups |
+| Backup put back on the same PC | New number series, sells at once. Synced orders that are not in the backup come back from the cloud |
+| Backup put back on a new PC | Sells at once. Syncs after a manager enters a new setup code |
+| Old PC used again after its backup went to a new PC | Refused by the cloud |
+
 ## Not built yet
 
 - Sync for order changes, cancelled orders, refunds, shifts, menu and stock. They are saved on this PC only. The app shows how many changes are kept only here.
@@ -98,13 +111,13 @@ The second reviewer checked this part twice. The first check found 8 problems an
 - Replacing the login of a device without setting it up again (part of SEC-03). Today a device can be blocked and set up again with a new code.
 - PINs for the phone app. It needs a second kind of PIN hash, so staff must enter their PINs again when it is added.
 - Sync for anything except new orders, and the full download for a new device.
-- A new device identity after a PC is put back from an older copy (SYN-21). Until then its new sales stay on the PC and are not sent.
 - The manager's Needs review screen. The app shows the number of such orders, the sync status and a wrong clock.
 - The nightly check that compares PC and cloud totals (SYN-15), its alerts, and the 30-day clean-up of sent entries.
 - Printing. Print jobs are saved and the receipt and kitchen ticket can be seen on the screen, but nothing prints them.
 - Phone app, Windows installer, signing and automatic updates.
 - Hosting. The API has run only on a test machine.
-- Database backups for the PC and the cloud. The PC database has several migrations, so PC backup must exist before the first release.
+- Backups of the cloud database. They depend on the hosting choice.
+- Encryption of the backup files. Anyone with the second disk can read the orders and names on it.
 - Discounts (SEC-15). The limit above which a manager must approve is not decided.
 - Tax calculation. It waits for the owner's answers in `docs/rules/13-tax.md`.
 
@@ -127,6 +140,5 @@ The second reviewer checked this part twice. The first check found 8 problems an
 
 ## Next
 
-1. PC database backup and restore, with a new device identity after a restore.
-2. Sync for order changes, cancelled orders, refunds, shifts, menu and stock.
-3. Printing on the 80 mm printer, then the Windows installer.
+1. Sync for order changes, cancelled orders, refunds, shifts, menu and stock.
+2. Printing on the 80 mm printer, then the Windows installer.

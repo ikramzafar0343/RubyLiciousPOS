@@ -8,6 +8,8 @@ import { useStatus } from '@/shared/counter/CounterProvider';
 import { useFeedback } from '@/shared/feedback/ToastProvider';
 import { Card, Cards } from '@/shared/ui/Card';
 import { SyncFacts } from '@/shared/ui/ConnectionPill';
+import { BackupCard } from './BackupCard';
+import { NewIdentityCard } from './NewIdentityCard';
 import styles from './PrinterAndSync.module.css';
 
 const connections = [
@@ -65,6 +67,8 @@ export function PrinterAndSync({ saved, onSaved }: PrinterAndSyncProps): ReactEl
         </p>
         <SyncFacts />
       </Card>
+      {sync.problem === 'setupCodeNeeded' && <NewIdentityCard />}
+      <BackupCard />
     </Cards>
   );
 }

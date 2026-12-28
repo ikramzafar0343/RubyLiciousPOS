@@ -8,9 +8,10 @@ import { ToastProvider } from '@/shared/feedback/ToastProvider';
 import { MenuProvider } from '@/shared/menu/MenuProvider';
 import { AppFrame } from './AppFrame';
 import { FirstManagerForm } from './FirstManagerForm';
+import { FirstSetup } from './FirstSetup';
 import { FirstSync } from './FirstSync';
 import { LockScreen } from './LockScreen';
-import { SetupForm } from './SetupForm';
+import { RestoreForm } from './RestoreForm';
 import { StartShiftForm } from './StartShiftForm';
 import { Welcome } from './Welcome';
 
@@ -31,10 +32,16 @@ function CurrentPhase({ children }: { readonly children: ReactNode }): ReactElem
   switch (status?.phase) {
     case undefined:
       return <Welcome text="Opening…" />;
+    case 'damaged':
+      return (
+        <Welcome text="The saved orders cannot be read. Nothing was deleted.">
+          <RestoreForm />
+        </Welcome>
+      );
     case 'setup':
       return (
         <Welcome text="First start of this PC.">
-          <SetupForm />
+          <FirstSetup />
         </Welcome>
       );
     case 'firstSync':

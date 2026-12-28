@@ -11,13 +11,17 @@ import type {
   StageCount,
   StockItem,
 } from '@ruby/desktop-database';
+import type { BackupFile } from '../features/backup/backupFiles.ts';
+import type { BackupStatus } from '../features/backup/backups.ts';
+import type { BackupPreview } from '../features/backup/restoreBackup.ts';
+import type { SyncResult } from '../sync/syncOnce.ts';
 import type { Dashboard } from '../features/reports/dashboard.ts';
 import type { SetupResult } from '../features/setup/setUpCounter.ts';
 import type { StaffChangeResult } from '../features/staff/staffChanges.ts';
 import type { SignInResult } from '../features/staff/staffSession.ts';
 
 /** Which screen the counter must show first. */
-export type CounterPhase = 'setup' | 'firstSync' | 'firstManager' | 'locked' | 'startShift' | 'ready';
+export type CounterPhase = 'damaged' | 'setup' | 'firstSync' | 'firstManager' | 'locked' | 'startShift' | 'ready';
 
 export interface CounterStatus {
   readonly phase: CounterPhase;
@@ -44,6 +48,7 @@ export interface CounterStatus {
     readonly clockDifferenceSeconds: number | null;
   };
   readonly waitingToPrint: number;
+  readonly backup: BackupStatus | null;
 }
 
 export interface OrderBoard {
@@ -64,6 +69,12 @@ export interface ActionResults {
   readonly readStatus: CounterStatus;
   readonly touch: undefined;
   readonly setUp: SetupResult;
+  readonly registerWithCode: SyncResult;
+  readonly listBackups: readonly BackupFile[];
+  readonly openBackup: BackupPreview | null;
+  readonly restoreBackup: SignInResult;
+  readonly makeBackup: BackupStatus | null;
+  readonly chooseBackupFolder: undefined;
   readonly addFirstManager: StaffChangeResult;
   readonly signIn: SignInResult;
   readonly signOut: undefined;

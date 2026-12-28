@@ -8,7 +8,8 @@ export type AccessAction =
   | 'pinChanged'
   | 'setupCodeMade'
   | 'deviceAdded'
-  | 'deviceBlocked';
+  | 'deviceBlocked'
+  | 'deviceRestored';
 
 /** Written in the same transaction as the action it describes (SEC-18). Never holds a PIN or a code. */
 export async function logAccess(

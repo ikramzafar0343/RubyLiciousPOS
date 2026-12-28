@@ -1,26 +1,34 @@
 import type { EntryResult } from '@ruby/contracts';
 import type { PoolClient } from 'pg';
 import { toSafeNumber } from '../../../platform/database.ts';
+import { ApiProblem } from '../../../platform/problem.ts';
 import type { FingerprintedEntry, Receipt } from '../domain/planBatch.ts';
 
 export interface LockedDevice {
   readonly numberSeries: string;
   readonly lastSequence: number;
-  readonly isBlocked: boolean;
+  readonly status: 'active' | 'blocked' | 'replaced';
+  /** The device that took over after a backup was put back. */
+  readonly replacedBy: string | null;
 }
 
 /** Holds the device row until the transaction ends, so one device is handled one request at a time. */
 export async function lockDevice(client: PoolClient, deviceId: string): Promise<LockedDevice> {
-  const result = await client.query<{ number_series: string; last_sequence: string; status: string }>(
-    'SELECT number_series, last_sequence, status FROM devices WHERE device_id = $1 FOR NO KEY UPDATE',
-    [deviceId],
-  );
+  const result = await client.query<{
+    number_series: string;
+    last_sequence: string;
+    status: string;
+    replaced_by: string | null;
+  }>('SELECT number_series, last_sequence, status, replaced_by FROM devices WHERE device_id = $1 FOR NO KEY UPDATE', [
+    deviceId,
+  ]);
   const [row] = result.rows;
-  if (!row) throw new Error('The verified device was not found');
+  if (!row) throw new ApiProblem(403, 'deviceMismatch', 'These entries belong to a different device');
   return {
     numberSeries: row.number_series,
     lastSequence: toSafeNumber(row.last_sequence),
-    isBlocked: row.status !== 'active',
+    status: row.status as LockedDevice['status'],
+    replacedBy: row.replaced_by,
   };
 }
 
