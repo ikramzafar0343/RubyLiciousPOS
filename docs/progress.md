@@ -161,7 +161,7 @@ Known limits: a printer without paper may not open the drawer, so the drawer's k
 
 `pnpm build:installer` makes the installer, also on Linux (it then needs `wine` and `wine32`). `pnpm build:packed` and `pnpm test:packed` test the same packed app on Linux. The packed tests need `ss`, `dbus-run-session` and `gnome-keyring-daemon`.
 
-On 28 December 2026 the owner installed it on a real Windows 11 PC and the setup screen opened correctly. **Nothing after that screen has run on real Windows**, because it needs an online server. The other tests ran in Wine, a Windows copy on Linux.
+On 28 December 2026 the owner installed it on a real Windows 11 PC and the setup screen opened correctly. **Nothing after that screen has run on real Windows**, because 0.1.0 needed an online server. Version 0.2.0 can start without one, but has not run on real Windows yet. The other tests ran in Wine, a Windows copy on Linux.
 
 | Test | Where | Result |
 |---|---|---|
@@ -169,6 +169,7 @@ On 28 December 2026 the owner installed it on a real Windows 11 PC and the setup
 | Start the installed app | Wine | It starts and makes its database. The window does not open. An empty test app stops at the same place, so this is a limit of Wine |
 | Install while a shift is open | Wine | Refused without questions. With a window it asks first, and No is already chosen |
 | Install again over the same version | Wine | Works, the data stays |
+| Install 0.2.0 over 0.1.0 | Wine | Works, the data stays and 0.2.0 opens it |
 | Remove the app | Wine | The program is gone, the data stays |
 | Install and open the setup screen | Real Windows 11 PC | Works. Windows Smart App Control blocks the unsigned file until it is turned off |
 | Safety switches in the finished Windows and Linux programs | Read from the file | All as `ELE-14` asks |
