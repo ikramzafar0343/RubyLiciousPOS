@@ -1,0 +1,57 @@
+.due {
+  margin: -8px 0 14px;
+  color: var(--danger);
+  font-weight: 700;
+}
+
+.allPaid {
+  color: var(--paid);
+}
+
+.flow {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  list-style: none;
+}
+
+.stage {
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  padding: 12px 2px 10px;
+  border-radius: 18px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 16px;
+  text-align: center;
+}
+
+.count {
+  font: 700 30px/36px var(--font-heading);
+}
+
+.held {
+  background: var(--stage-held-fill);
+  color: var(--stage-held);
+}
+
+.kitchen {
+  background: var(--stage-kitchen-fill);
+  color: var(--stage-kitchen);
+}
+
+.ready {
+  background: var(--stage-ready-fill);
+  color: var(--stage-ready);
+}
+
+.completed {
+  background: var(--stage-completed-fill);
+  color: var(--stage-completed);
+}
+
+.link {
+  display: flex;
+  margin-top: 14px;
+}

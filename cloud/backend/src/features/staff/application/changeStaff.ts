@@ -4,6 +4,7 @@ import {
   findStaffChangeProblem,
   hasManager,
   staffProblemTitles,
+  type PhoneStaffList,
   type StaffChangeRequest,
   type StaffChangeResponse,
   type StaffList,
@@ -18,6 +19,7 @@ import { clearWrongPins } from '../infrastructure/pinAttempts.ts';
 import {
   findStaffChange,
   insertStaffChange,
+  readPhoneStaffList,
   readStaffList,
   requireStillManager,
   saveStaffMember,
@@ -29,6 +31,13 @@ export function listStaff(pool: Pool, device: VerifiedDevice): Promise<StaffList
   return inRestaurant(pool, device.restaurantId, async (client) => {
     await requireActiveDevice(client, device.deviceId);
     return readStaffList(client);
+  });
+}
+
+export function listPhoneStaff(pool: Pool, device: VerifiedDevice): Promise<PhoneStaffList> {
+  return inRestaurant(pool, device.restaurantId, async (client) => {
+    await requireActiveDevice(client, device.deviceId);
+    return readPhoneStaffList(client);
   });
 }
 

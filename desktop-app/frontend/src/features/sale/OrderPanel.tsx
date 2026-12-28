@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation';
 import type { ReactElement } from 'react';
 import { HatPattern, PaymentBadge, StageBadge } from '@ruby/design';
-import type { Cart } from '@/shared/cart/cart';
+import type { Cart } from '@ruby/orders';
 import { useCartActions, useCartState } from '@/shared/cart/CartProvider';
 import { CartLines } from './CartLines';
 import { CustomerFields } from './CustomerFields';

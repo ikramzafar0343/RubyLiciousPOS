@@ -70,20 +70,23 @@ export class Shop {
   readonly restaurantId: string;
   server: CloudServer;
   address = '';
+  /** The files of the phone app that this server gives out. */
+  phoneApp: ServerSettings['phoneApp'];
   private readonly folder = mkdtempSync(join(tmpdir(), 'ruby-pos-shop-'));
   private readonly counters: Counter[] = [];
 
-  private constructor(cloud: TestDatabase, restaurantId: string, server: CloudServer) {
+  private constructor(cloud: TestDatabase, restaurantId: string, settings: ServerSettings) {
     this.cloud = cloud;
     this.restaurantId = restaurantId;
-    this.server = server;
+    this.phoneApp = settings.phoneApp;
+    this.server = buildServer(settings);
   }
 
-  static async open(limits = defaultLimits): Promise<Shop> {
+  static async open(limits = defaultLimits, phoneApp: ServerSettings['phoneApp'] = null): Promise<Shop> {
     const cloud = await TestDatabase.create();
     const restaurantId = await cloud.addRestaurant();
     await cloud.addStaff(restaurantId, testStaffId);
-    const shop = new Shop(cloud, restaurantId, buildServer(settingsFor(cloud, limits)));
+    const shop = new Shop(cloud, restaurantId, { ...settingsFor(cloud, limits), phoneApp });
     await shop.listen(0);
     return shop;
   }
@@ -104,7 +107,7 @@ export class Shop {
 
   async reconnect(): Promise<void> {
     const { port } = this;
-    this.server = buildServer(settingsFor(this.cloud, roomyLimits));
+    this.server = buildServer({ ...settingsFor(this.cloud, roomyLimits), phoneApp: this.phoneApp });
     await this.listen(port);
   }
 
@@ -123,7 +126,14 @@ export class Shop {
 }
 
 export function settingsFor(cloud: TestDatabase, limits = defaultLimits): ServerSettings {
-  return { database: cloud.apiConnection(), poolSize: 10, trustedProxies: false, limits, logger: false };
+  return {
+    database: cloud.apiConnection(),
+    poolSize: 10,
+    trustedProxies: false,
+    limits,
+    phoneApp: null,
+    logger: false,
+  };
 }
 
 /** High enough that a test about something else never meets the limiter. */

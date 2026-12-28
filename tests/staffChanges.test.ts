@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { createUuidV7 } from '@ruby/business-rules';
-import { addCounterSetupCode } from '@ruby/cloud-database';
+import { addSetupCode } from '@ruby/cloud-database';
 import { connectToCloud, prepareStaffChange, type CloudClient } from '@ruby/desktop-backend';
 import type { ManagerProof, StaffChangeRequest } from '@ruby/contracts';
 import { afterEach, beforeEach, test } from 'vitest';
@@ -17,7 +17,7 @@ beforeEach(async () => {
   await shop.cloud.rows('DELETE FROM staff');
   counter = new NewCounter();
   const client = await shop.cloud.owner.connect();
-  await counter.setUp(shop.address, await addCounterSetupCode(client, shop.restaurantId, 'Counter 1'));
+  await counter.setUp(shop.address, await addSetupCode(client, shop.restaurantId, 'counter', 'Counter 1'));
   client.release();
   const person = { name: 'Test owner', role: 'manager', pin: '583021' } as const;
   const { staffId } = await counter.addPerson(shop.address, person, null);

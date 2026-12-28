@@ -1,6 +1,6 @@
 {
   "name": "@ruby/desktop-backend",
-  "version": "0.2.0",
+  "version": "0.4.0",
   "private": true,
   "type": "module",
   "exports": {
@@ -21,7 +21,9 @@
     "@ruby/business-rules": "workspace:*",
     "@ruby/contracts": "workspace:*",
     "@ruby/desktop-database": "workspace:*",
+    "@ruby/orders": "workspace:*",
     "@ruby/receipt": "workspace:*",
+    "@ruby/sync": "workspace:*",
     "ajv": "8.21.0",
     "better-sqlite3": "13.2.0",
     "koffi": "3.5.1",

@@ -1,4 +1,5 @@
 import { readDatabaseConnection, requireSetting, type Environment } from '@ruby/cloud-database';
+import { readPhoneApp } from './phoneApp.ts';
 import { defaultLimits, type ServerSettings } from './buildServer.ts';
 
 export interface StartSettings {
@@ -10,6 +11,7 @@ export interface StartSettings {
 /** Reads every setting once at start. A missing or wrong one stops the start with a clear message. */
 export async function readSettings(environment: Environment): Promise<StartSettings> {
   const proxies = requireSetting(environment, 'TRUSTED_PROXIES');
+  const phoneApp = requireSetting(environment, 'PHONE_APP_FOLDER');
   return {
     host: requireSetting(environment, 'HOST'),
     port: readWholeNumber(environment, 'PORT', 65_535),
@@ -18,7 +20,11 @@ export async function readSettings(environment: Environment): Promise<StartSetti
       poolSize: readWholeNumber(environment, 'DATABASE_POOL_SIZE', 50),
       trustedProxies: proxies === 'none' ? false : proxies.split(',').map((address) => address.trim()),
       limits: defaultLimits,
-      logger: { level: 'info', redact: ['req.headers.authorization'] },
+      phoneApp: phoneApp === 'none' ? null : await readPhoneApp(phoneApp),
+      logger: {
+        level: 'info',
+        redact: ['req.headers.authorization', 'req.headers.cookie', 'res.headers["set-cookie"]'],
+      },
     },
   };
 }

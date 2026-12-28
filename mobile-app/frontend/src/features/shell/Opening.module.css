@@ -1,0 +1,76 @@
+.opening {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 100dvh;
+  background: var(--ink);
+  color: var(--ivory);
+}
+
+.middle {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  padding: 24px;
+  text-align: center;
+}
+
+.logo {
+  animation: grow var(--calm) var(--ease);
+}
+
+.name {
+  margin-top: 18px;
+  color: var(--gold);
+  font-size: 40px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 44px;
+}
+
+.promise {
+  margin-top: 4px;
+  color: var(--on-dark-strong);
+  font-size: 16px;
+  line-height: 24px;
+}
+
+.track {
+  width: 168px;
+  height: 5px;
+  margin-top: 34px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--dark-line);
+}
+
+.bar {
+  display: block;
+  width: 40%;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--gold);
+  animation: pass 1.1s var(--ease) infinite;
+}
+
+.text {
+  margin-top: 14px;
+  color: var(--on-dark);
+}
+
+@keyframes grow {
+  from {
+    transform: scale(0.94);
+    opacity: 0;
+  }
+}
+
+@keyframes pass {
+  from {
+    transform: translateX(-110%);
+  }
+
+  to {
+    transform: translateX(260%);
+  }
+}

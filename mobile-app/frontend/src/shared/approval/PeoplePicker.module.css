@@ -1,0 +1,46 @@
+.people {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px 10px;
+  max-height: 232px;
+  margin-bottom: 18px;
+  overflow: auto;
+}
+
+.person {
+  width: 96px;
+  padding: 6px 0;
+  border-radius: 22px;
+}
+
+.initials {
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  margin: 0 auto 10px;
+  border-radius: 50%;
+  background: var(--line-soft);
+  font: 700 21px/24px var(--font-heading);
+}
+
+.name {
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.chosen {
+  font-weight: 700;
+}
+
+.chosen .initials {
+  background: var(--ink);
+  box-shadow:
+    0 0 0 3px var(--ivory),
+    0 0 0 5px var(--gold-dark);
+  color: var(--gold);
+}

@@ -10,7 +10,7 @@ import {
   testStaffId,
   readRows,
 } from '../../../test-support/orderFixtures.ts';
-import type { NewOrderRequest } from '../orders/newOrderRequest.ts';
+import type { NewOrderRequest } from '@ruby/orders';
 import { saveNewOrder } from '../orders/saveNewOrder.ts';
 import { lanPrinter } from './lanPrinter.ts';
 import { PrintDesk } from './printDesk.ts';

@@ -3,7 +3,9 @@ import { maximumRequestBytes, problemSchema } from '@ruby/contracts';
 import fastify, { type FastifyInstance, type FastifyServerOptions } from 'fastify';
 import { DatabaseError, type ClientConfig } from 'pg';
 import { closeConnectionsOnShutdown } from './closeConnections.ts';
+import { servePhoneApp, type PhoneAppFiles } from './phoneApp.ts';
 import { createAdmission, type RequestLimits } from '../features/devices/admitDevice.ts';
+import { registerPhoneRoutes } from '../features/devices/http/phoneRoutes.ts';
 import { registerDeviceRoutes } from '../features/devices/http/deviceRoutes.ts';
 import { registerStaffRoutes } from '../features/staff/http/staffRoutes.ts';
 import { registerSyncRoutes } from '../features/sync/http/syncRoutes.ts';
@@ -16,6 +18,8 @@ export interface ServerSettings {
   /** Addresses of the proxies in front of the API, or false when there is none. */
   readonly trustedProxies: string[] | false;
   readonly limits: RequestLimits;
+  /** The files of the phone app, or null when this server does not give it out. */
+  readonly phoneApp: PhoneAppFiles | null;
   readonly logger: NonNullable<FastifyServerOptions['logger']>;
 }
 
@@ -57,6 +61,11 @@ export function buildServer(settings: ServerSettings): FastifyInstance {
     return reply.code(404).type('application/problem+json').send(toProblemBody(problem, request.id));
   });
 
+  // Answers hold customers and logins, so nothing between the server and the device may keep them.
+  app.addHook('onSend', async (request, reply) => {
+    if (request.url.startsWith('/api/')) reply.header('cache-control', 'no-store');
+  });
+
   registerHealthRoutes(app, async () => {
     await pool.query('SELECT number FROM schema_migrations LIMIT 1');
   });
@@ -64,6 +73,8 @@ export function buildServer(settings: ServerSettings): FastifyInstance {
   registerSyncRoutes(app, pool, admission, settings.limits);
   registerDeviceRoutes(app, pool, admission, settings.limits);
   registerStaffRoutes(app, pool, admission, settings.limits);
+  registerPhoneRoutes(app, pool, settings.limits);
+  if (settings.phoneApp !== null) servePhoneApp(app, settings.phoneApp);
   return app;
 }
 

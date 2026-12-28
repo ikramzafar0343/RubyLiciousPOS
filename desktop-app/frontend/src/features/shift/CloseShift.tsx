@@ -8,8 +8,7 @@ import { useCartState } from '@/shared/cart/CartProvider';
 import { ask } from '@/shared/counter/bridge';
 import { useStatus } from '@/shared/counter/CounterProvider';
 import { useSubmit } from '@/shared/counter/useSubmit';
-import { readRupees, rupeesText } from '@/shared/format/money';
-import { countText } from '@/shared/format/text';
+import { countText, readRupees, rupeesText } from '@ruby/orders';
 import { Card } from '@/shared/ui/Card';
 import styles from './CloseShift.module.css';
 

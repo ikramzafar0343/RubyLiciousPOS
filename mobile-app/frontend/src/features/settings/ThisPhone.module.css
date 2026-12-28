@@ -1,0 +1,76 @@
+.header {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: calc(14px + env(safe-area-inset-top)) 16px 12px 8px;
+}
+
+.title {
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 30px;
+}
+
+.cards {
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  padding: 12px 16px calc(24px + env(safe-area-inset-bottom));
+  overflow-y: auto;
+  scrollbar-width: none;
+  background: var(--column);
+}
+
+.cards > * {
+  flex: none;
+}
+
+.fact {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line-soft);
+}
+
+.fact dd {
+  font-weight: 700;
+  text-align: right;
+}
+
+.help {
+  margin-top: 10px;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.alert {
+  margin-top: 10px;
+  color: var(--danger);
+  font-weight: 700;
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.row {
+  padding: 12px 0;
+  border-top: 1px solid var(--line-soft);
+}
+
+.name {
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 24px;
+}
+
+.widths {
+  margin-top: 14px;
+}

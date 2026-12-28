@@ -1,0 +1,67 @@
+.form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.amount {
+  width: 100%;
+}
+
+.reason {
+  width: 100%;
+}
+
+.problem {
+  margin-bottom: 8px;
+  color: var(--danger);
+  font-weight: 700;
+}
+
+.moves {
+  list-style: none;
+}
+
+.move,
+.none {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 14px;
+  padding: 14px 0;
+  border-top: 1px solid var(--line-soft);
+  font-size: 15px;
+}
+
+.who {
+  order: 1;
+  width: 100%;
+  font-size: 13px;
+}
+
+.none,
+.who {
+  color: var(--text-muted);
+}
+
+.why {
+  flex: 1 1 50%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.in,
+.out {
+  flex: none;
+  min-width: 88px;
+  text-align: right;
+}
+
+.in {
+  color: var(--paid);
+}
+
+.out {
+  color: var(--danger);
+}

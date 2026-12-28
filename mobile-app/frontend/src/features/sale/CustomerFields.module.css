@@ -1,0 +1,47 @@
+.fields {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 0 20px 14px;
+}
+
+.types {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding: 4px;
+  border-radius: 26px;
+  background: var(--dark-field);
+}
+
+.type {
+  height: 44px;
+  border-radius: 22px;
+  color: var(--on-dark-strong);
+  font-weight: 600;
+}
+
+.chosen {
+  background: var(--ivory);
+  color: var(--ink);
+}
+
+.row {
+  display: flex;
+  gap: 16px;
+}
+
+.field {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 44px;
+  padding: 0 2px;
+  border: 0;
+  border-bottom: 1px solid var(--dark-line-strong);
+  font-size: 16px;
+  background: transparent;
+}
+
+.field::placeholder {
+  color: var(--text-placeholder);
+}

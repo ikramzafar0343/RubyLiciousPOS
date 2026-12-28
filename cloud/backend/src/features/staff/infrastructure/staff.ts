@@ -1,5 +1,5 @@
 import type { StaffRole } from '@ruby/business-rules';
-import type { StaffList, StaffMember } from '@ruby/contracts';
+import type { ChangedStaff, PhoneStaffList, SavedPin, StaffList, StaffMember } from '@ruby/contracts';
 import type { PoolClient } from 'pg';
 import { ApiProblem } from '../../../platform/problem.ts';
 
@@ -30,13 +30,32 @@ export async function readStaffList(client: PoolClient): Promise<StaffList> {
               name: row.name,
               role: row.role,
               isActive: row.is_active,
-              pin:
-                row.pin_salt && row.pin_hash
-                  ? { salt: row.pin_salt.toString('hex'), hash: row.pin_hash.toString('hex') }
-                  : null,
+              pin: toSavedPin(row.pin_salt, row.pin_hash),
             },
           ],
     ),
+  };
+}
+
+const toSavedPin = (salt: Buffer | null, hash: Buffer | null): SavedPin | null =>
+  salt && hash ? { salt: salt.toString('hex'), hash: hash.toString('hex') } : null;
+
+/** The same list for phones, with only the hashes that a phone can check. */
+export async function readPhoneStaffList(client: PoolClient): Promise<PhoneStaffList> {
+  const { staffVersion, staff } = await readStaffList(client);
+  const result = await client.query<{ staff_id: string; salt: Buffer | null; hash: Buffer | null }>(
+    'SELECT staff_id, phone_pin_salt AS salt, phone_pin_hash AS hash FROM staff',
+  );
+  const pins = new Map(result.rows.map((row) => [row.staff_id, toSavedPin(row.salt, row.hash)]));
+  return {
+    staffVersion,
+    staff: staff.map(({ staffId, name, role, isActive }) => ({
+      staffId,
+      name,
+      role,
+      isActive,
+      phonePin: pins.get(staffId) ?? null,
+    })),
   };
 }
 
@@ -66,12 +85,15 @@ export interface ProvenManager {
   readonly pinHash: Buffer;
 }
 
-export async function saveStaffMember(client: PoolClient, restaurantId: string, member: StaffMember): Promise<void> {
+/** A new PIN always replaces both hashes, so an old PIN can never stay valid on phones. */
+export async function saveStaffMember(client: PoolClient, restaurantId: string, member: ChangedStaff): Promise<void> {
   await client.query(
-    `INSERT INTO staff AS s (restaurant_id, staff_id, name, role, is_active, pin_salt, pin_hash)
-     VALUES ($1, $2, $3, $4, $5, decode($6, 'hex'), decode($7, 'hex'))
+    `INSERT INTO staff AS s (restaurant_id, staff_id, name, role, is_active, pin_salt, pin_hash, phone_pin_salt, phone_pin_hash)
+     VALUES ($1, $2, $3, $4, $5, decode($6, 'hex'), decode($7, 'hex'), decode($8, 'hex'), decode($9, 'hex'))
      ON CONFLICT (restaurant_id, staff_id) DO UPDATE SET
        name = excluded.name, role = excluded.role, is_active = excluded.is_active,
+       phone_pin_salt = CASE WHEN excluded.pin_hash IS NULL THEN s.phone_pin_salt ELSE excluded.phone_pin_salt END,
+       phone_pin_hash = CASE WHEN excluded.pin_hash IS NULL THEN s.phone_pin_hash ELSE excluded.phone_pin_hash END,
        pin_salt = coalesce(excluded.pin_salt, s.pin_salt), pin_hash = coalesce(excluded.pin_hash, s.pin_hash)`,
     [
       restaurantId,
@@ -81,6 +103,8 @@ export async function saveStaffMember(client: PoolClient, restaurantId: string, 
       member.isActive,
       member.pin?.salt ?? null,
       member.pin?.hash ?? null,
+      member.phonePin?.salt ?? null,
+      member.phonePin?.hash ?? null,
     ],
   );
 }

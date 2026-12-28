@@ -10,7 +10,7 @@ import { ask } from '@/shared/counter/bridge';
 import { cloudProblemText } from '@/shared/counter/cloudProblem';
 import { useStaff, useStatus } from '@/shared/counter/CounterProvider';
 import { useFeedback } from '@/shared/feedback/ToastProvider';
-import { digitsOnly } from '@/shared/format/text';
+import { digitsOnly } from '@ruby/orders';
 import styles from './StaffPanel.module.css';
 
 interface StaffPanelProps {

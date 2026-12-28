@@ -88,9 +88,15 @@ importers:
       '@ruby/desktop-database':
         specifier: workspace:*
         version: link:../database
+      '@ruby/orders':
+        specifier: workspace:*
+        version: link:../../shared/orders
       '@ruby/receipt':
         specifier: workspace:*
         version: link:../../shared/receipt
+      '@ruby/sync':
+        specifier: workspace:*
+        version: link:../../shared/sync
       ajv:
         specifier: 8.21.0
         version: 8.21.0
@@ -128,6 +134,12 @@ importers:
       '@ruby/contracts':
         specifier: workspace:*
         version: link:../../shared/contracts
+      '@ruby/orders':
+        specifier: workspace:*
+        version: link:../../shared/orders
+      '@ruby/sync':
+        specifier: workspace:*
+        version: link:../../shared/sync
       better-sqlite3:
         specifier: 13.2.0
         version: 13.2.0
@@ -150,6 +162,93 @@ importers:
       '@ruby/desktop-backend':
         specifier: workspace:*
         version: link:../backend
+      '@ruby/orders':
+        specifier: workspace:*
+        version: link:../../shared/orders
+      next:
+        specifier: 16.5.3
+        version: 16.5.3(@babel/core@7.29.21)(@types/node@22.20.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      react:
+        specifier: 19.3.1
+        version: 19.3.1
+      react-dom:
+        specifier: 19.3.1
+        version: 19.3.1(react@19.3.1)
+    devDependencies:
+      '@types/react':
+        specifier: 19.3.4
+        version: 19.3.4
+      '@types/react-dom':
+        specifier: 19.3.0
+        version: 19.3.0(@types/react@19.3.4)
+
+  mobile-app/backend:
+    dependencies:
+      '@ruby/business-rules':
+        specifier: workspace:*
+        version: link:../../shared/business-rules
+      '@ruby/contracts':
+        specifier: workspace:*
+        version: link:../../shared/contracts
+      '@ruby/mobile-database':
+        specifier: workspace:*
+        version: link:../database
+      '@ruby/orders':
+        specifier: workspace:*
+        version: link:../../shared/orders
+      '@ruby/receipt':
+        specifier: workspace:*
+        version: link:../../shared/receipt
+      '@ruby/sync':
+        specifier: workspace:*
+        version: link:../../shared/sync
+      typebox:
+        specifier: 1.4.13
+        version: 1.4.13
+    devDependencies:
+      fake-indexeddb:
+        specifier: 6.2.9
+        version: 6.2.9
+
+  mobile-app/database:
+    dependencies:
+      '@ruby/business-rules':
+        specifier: workspace:*
+        version: link:../../shared/business-rules
+      '@ruby/contracts':
+        specifier: workspace:*
+        version: link:../../shared/contracts
+      '@ruby/orders':
+        specifier: workspace:*
+        version: link:../../shared/orders
+      '@ruby/sync':
+        specifier: workspace:*
+        version: link:../../shared/sync
+    devDependencies:
+      fake-indexeddb:
+        specifier: 6.2.9
+        version: 6.2.9
+
+  mobile-app/frontend:
+    dependencies:
+      '@ruby/business-rules':
+        specifier: workspace:*
+        version: link:../../shared/business-rules
+      '@ruby/contracts':
+        specifier: workspace:*
+        version: link:../../shared/contracts
+      '@ruby/design':
+        specifier: workspace:*
+        version: link:../../shared/design
+      '@ruby/mobile-backend':
+        specifier: workspace:*
+        version: link:../backend
+      '@ruby/mobile-database':
+        specifier: workspace:*
+        version: link:../database
+      '@ruby/orders':
+        specifier: workspace:*
+        version: link:../../shared/orders
       next:
         specifier: 16.5.3
         version: 16.5.3(@babel/core@7.29.21)(@types/node@22.20.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -191,11 +290,26 @@ importers:
         specifier: 19.3.4
         version: 19.3.4
 
+  shared/orders:
+    dependencies:
+      '@ruby/business-rules':
+        specifier: workspace:*
+        version: link:../business-rules
+      '@ruby/contracts':
+        specifier: workspace:*
+        version: link:../contracts
+
   shared/receipt:
     dependencies:
       '@ruby/business-rules':
         specifier: workspace:*
         version: link:../business-rules
+      '@ruby/contracts':
+        specifier: workspace:*
+        version: link:../contracts
+
+  shared/sync:
+    dependencies:
       '@ruby/contracts':
         specifier: workspace:*
         version: link:../contracts
@@ -220,6 +334,18 @@ importers:
       '@ruby/desktop-database':
         specifier: workspace:*
         version: link:../desktop-app/database
+      '@ruby/mobile-backend':
+        specifier: workspace:*
+        version: link:../mobile-app/backend
+      '@ruby/mobile-database':
+        specifier: workspace:*
+        version: link:../mobile-app/database
+      '@ruby/orders':
+        specifier: workspace:*
+        version: link:../shared/orders
+      '@ruby/sync':
+        specifier: workspace:*
+        version: link:../shared/sync
       playwright-core:
         specifier: 1.63.0
         version: 1.63.0
@@ -1752,6 +1878,10 @@ packages:
 
   exponential-backoff@3.1.3:
     resolution: {integrity: sha512-ZgEeZXj30q+I0EN+CbSSpIyPaJ5HVQD18Z1m+u1FXbAeT94mr1zw50q4q6jiiC447Nl/YTcIYSAftiGqetwXCA==}
+
+  fake-indexeddb@6.2.9:
+    resolution: {integrity: sha512-riYRHgdGy2MzV5yqahreP5RmPUFNSQqQvJo1NfJri+p3OjBE9x1wF4xx1Ibvr47AZEjHOsBUVSLl5ihaGkmEWg==}
+    engines: {node: '>=18'}
 
   fast-decode-uri-component@1.0.1:
     resolution: {integrity: sha512-WKgKWg5eUxvRZGwW8FvfbaH7AXSh2cL+3j5fMGzUMCxWBJ3dV3a7Wz8y2f/uQ0e3B6WmodD3oS54jTQ9HVTIIg==}
@@ -4486,6 +4616,8 @@ snapshots:
   expect-type@1.4.0: {}
 
   exponential-backoff@3.1.3: {}
+
+  fake-indexeddb@6.2.9: {}
 
   fast-decode-uri-component@1.0.1: {}
 

@@ -9,8 +9,7 @@ import { usePinWait } from '@/shared/approval/usePinWait';
 import { ask } from '@/shared/counter/bridge';
 import { useRead } from '@/shared/counter/useRead';
 import { useSubmit } from '@/shared/counter/useSubmit';
-import { dayOf, timeOf } from '@/shared/format/dates';
-import { countText } from '@/shared/format/text';
+import { countText, dayOf, timeOf } from '@ruby/orders';
 import styles from './Forms.module.css';
 
 const momentOf = (instant: string): string => `${dayOf(instant)}, ${timeOf(instant)}`;

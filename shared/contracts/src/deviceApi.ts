@@ -1,6 +1,6 @@
 import { Type, type Static } from 'typebox';
 import { closed, oneOf, text, textOrNull, uuid, type DeepReadonly } from './schemaParts.ts';
-import { managerProofSchema, maximumStaff, staffMemberSchema } from './staffApi.ts';
+import { changedStaffSchema, managerProofSchema, maximumStaff } from './staffApi.ts';
 
 export const devicePaths = {
   setup: '/api/v1/devices/setup',
@@ -37,7 +37,7 @@ export const setupRequestSchema = Type.Object(
     credentialHash: sha256,
     restored: Type.Optional(Type.Object(restoredIdentity, closed)),
     /** The people of a PC that worked without a cloud until now. Only for a restaurant that has none yet. */
-    staff: Type.Optional(Type.Array(staffMemberSchema, { minItems: 1, maxItems: maximumStaff })),
+    staff: Type.Optional(Type.Array(changedStaffSchema, { minItems: 1, maxItems: maximumStaff })),
   },
   closed,
 );

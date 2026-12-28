@@ -1,0 +1,51 @@
+.drawer {
+  position: relative;
+  overflow: hidden;
+  padding: 20px;
+  border-radius: 28px;
+  background: var(--ink);
+  color: var(--ivory);
+}
+
+.drawer > * {
+  position: relative;
+}
+
+.drawer > svg {
+  position: absolute;
+}
+
+.label {
+  color: var(--on-dark-strong);
+  font-size: 15px;
+}
+
+.sum {
+  margin-bottom: 14px;
+  color: var(--gold);
+  font: 600 48px/56px var(--font-heading);
+  letter-spacing: -0.03em;
+}
+
+.part {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--dark-line);
+}
+
+.part dt {
+  color: var(--on-dark-strong);
+}
+
+.part dd {
+  font-weight: 700;
+}
+
+.started {
+  padding-top: 10px;
+  border-top: 1px solid var(--dark-line);
+  color: var(--on-dark);
+  font-size: 13px;
+}

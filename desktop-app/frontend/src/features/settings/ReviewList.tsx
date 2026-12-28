@@ -8,10 +8,17 @@ import { ask } from '@/shared/counter/bridge';
 import { useStatus } from '@/shared/counter/CounterProvider';
 import { useRead } from '@/shared/counter/useRead';
 import { useFeedback } from '@/shared/feedback/ToastProvider';
-import { businessDay, dayOf, timeOf } from '@/shared/format/dates';
-import { accepting, extraMoney, givingBackExtra } from '@/shared/orders/orderChange';
-import { lineText, typeAndPlace } from '@/shared/orders/orderText';
-import { reviewText } from '@/shared/orders/reviewText';
+import {
+  accepting,
+  businessDay,
+  dayOf,
+  extraMoney,
+  givingBackExtra,
+  lineText,
+  reviewText,
+  timeOf,
+  typeAndPlace,
+} from '@ruby/orders';
 import { Card } from '@/shared/ui/Card';
 import { EmptyMessage, LoadingMessage, ProblemMessage } from '@/shared/ui/Message';
 import styles from './ReviewList.module.css';

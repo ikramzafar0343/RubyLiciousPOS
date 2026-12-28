@@ -1,0 +1,11 @@
+.problem {
+  min-height: 20px;
+  margin-bottom: 12px;
+  color: var(--danger);
+  font-weight: 700;
+}
+
+.buttons {
+  display: flex;
+  gap: 10px;
+}

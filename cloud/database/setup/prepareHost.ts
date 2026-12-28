@@ -1,7 +1,7 @@
 import { createHash, createHmac, pbkdf2Sync, randomBytes } from 'node:crypto';
 import { readSetupCode } from '@ruby/business-rules';
 import { Client, type ClientBase, type ClientConfig } from 'pg';
-import { addCounterSetupCode, addRestaurant, type NewRestaurant } from '../addDevice.ts';
+import { addRestaurant, addSetupCode, type NewRestaurant } from '../addDevice.ts';
 import { runMigrations } from '../migrations/runMigrations.ts';
 
 export interface HostPlan {
@@ -89,7 +89,7 @@ async function addMissing(owner: ClientBase, plan: HostPlan): Promise<string[]> 
   const hash = createHash('sha256').update(code).digest();
   // A code that was ever used or ran out never works again (SEC-02).
   if (known.rows.some((row) => row.code_hash.equals(hash))) return done;
-  await addCounterSetupCode(owner, restaurantId, `Counter ${known.rows.length + 1}`, code);
+  await addSetupCode(owner, restaurantId, 'counter', `Counter ${known.rows.length + 1}`, code);
   return [...done, 'setup code'];
 }
 

@@ -8,7 +8,7 @@ import type { MenuItem, OrderView } from '@ruby/desktop-backend/bridge';
 import { ask } from '@/shared/counter/bridge';
 import { useFeedback, type Feedback } from '@/shared/feedback/ToastProvider';
 import { useMenu } from '@/shared/menu/MenuProvider';
-import { addLine, areLinesLocked, isCart, newCart, newLine, openOrder, type Cart, type CartLine } from './cart';
+import { addLine, areLinesLocked, type Cart, type CartLine, isCart, newCart, newLine, openOrder } from '@ruby/orders';
 import { saveCartAsOrder } from './saveCartAsOrder';
 
 /** A sale that was just paid. It is shown until the next order starts. */

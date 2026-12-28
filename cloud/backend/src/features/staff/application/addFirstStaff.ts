@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { canonicalJson, hasManager, type StaffMember } from '@ruby/contracts';
+import { canonicalJson, hasManager, type ChangedStaff } from '@ruby/contracts';
 import type { PoolClient } from 'pg';
 import { ApiProblem } from '../../../platform/problem.ts';
 import { hasStaffChanges, readStaffList, saveStaffMember, saveStaffVersion } from '../infrastructure/staff.ts';
@@ -12,7 +12,7 @@ import { hasStaffChanges, readStaffList, saveStaffMember, saveStaffVersion } fro
 export async function addFirstStaff(
   client: PoolClient,
   restaurantId: string,
-  staff: readonly StaffMember[],
+  staff: readonly ChangedStaff[],
   isRepeated: boolean,
 ): Promise<void> {
   const present = await readStaffList(client);

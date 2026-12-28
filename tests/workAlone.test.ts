@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import { createUuidV7, rupees } from '@ruby/business-rules';
-import { addCounterSetupCode } from '@ruby/cloud-database';
 import { makeOrder } from '@ruby/desktop-backend/test-support';
 import { CounterApp, runAction } from '@ruby/desktop-backend/test-support/actions';
 import { readDevice, readSyncStatus } from '@ruby/desktop-database';
 import { afterEach, beforeEach, test } from 'vitest';
 import { startCutProxy, type Cut } from './support/cutProxy.ts';
 import { NewCounter } from './support/newCounter.ts';
+import { makeSetupCode } from './support/phoneRequests.ts';
 import { roomyLimits, Shop } from './support/shop.ts';
 
 const pin = '583021';
@@ -57,14 +57,7 @@ async function reopen(): Promise<void> {
   app = new CounterApp(counter.database, counter.keeper);
   await app.connect();
 }
-async function serverCode(): Promise<string> {
-  const client = await shop.cloud.owner.connect();
-  try {
-    return await addCounterSetupCode(client, shop.restaurantId, 'Counter 1');
-  } finally {
-    client.release();
-  }
-}
+const serverCode = (): Promise<string> => makeSetupCode(shop, 'counter');
 async function untilSynced(orders: number): Promise<void> {
   for (let tries = 0; tries < 200 && app.status().sync.connection !== 'online'; tries += 1) {
     await new Promise((resolve) => setTimeout(resolve, 50));
@@ -105,6 +98,11 @@ test('a PC sells alone, and later everything goes to a cloud with the right peop
   );
   assert.deepEqual(await shop.cloud.rows('SELECT number_series, status FROM devices'), [
     { number_series: numberSeries, status: 'active' },
+  ]);
+  // The PIN that was typed before the cloud came works on phones too.
+  assert.deepEqual(await shop.cloud.rows('SELECT name FROM staff WHERE phone_pin_hash IS NOT NULL ORDER BY name'), [
+    { name: 'Test cashier' },
+    { name: 'Test owner' },
   ]);
   // From now on the cloud decides about staff, and it knows the manager's PIN.
   assert.equal(await saveCashier({ newPin: '7391' }), 'ok');

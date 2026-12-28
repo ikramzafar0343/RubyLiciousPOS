@@ -14,6 +14,11 @@ export default defineConfig({
       },
       {
         extends: true,
+        resolve: { alias: { '@': fileURLToPath(new URL('./mobile-app/frontend/src', import.meta.url)) } },
+        test: { name: 'phone', include: ['mobile-app/**/*.test.ts'] },
+      },
+      {
+        extends: true,
         test: {
           name: 'cloud',
           include: ['cloud/**/*.test.ts', 'tests/**/*.test.ts'],

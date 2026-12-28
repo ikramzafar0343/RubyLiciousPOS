@@ -8,7 +8,6 @@ import {
   RuleError,
   type Paisa,
 } from '@ruby/business-rules';
-import type { OrderCreatedPayload } from '@ruby/contracts';
 import {
   findActiveStaff,
   findOpenShift,
@@ -22,9 +21,10 @@ import {
   takeOrderNumber,
   type SqliteDatabase,
 } from '@ruby/desktop-database';
+import { checkNewOrder, createdPayload, type NewOrderRequest } from '@ruby/orders';
 import { addToOutbox } from '../outbox/addToOutbox.ts';
 import { queueOrderPapers } from '../printing/queuePapers.ts';
-import { checkNewOrder, checksumOf, type NewOrderRequest } from './newOrderRequest.ts';
+import { checksumOf } from './checksum.ts';
 
 export interface SaveOrderResult {
   readonly orderNumber: string;
@@ -61,20 +61,11 @@ export function saveNewOrder(
     const createdAt = now.toISOString();
     const orderDate = businessDate(now, device.dayEndMinutes);
     const shiftId = request.payment ? (findOpenShift(database)?.shiftId ?? null) : null;
-    const payload: OrderCreatedPayload = {
-      orderNumber: formatOrderNumber(device.numberSeries, takeOrderNumber(database, device.numberSeries, orderDate)),
-      businessDate: orderDate,
-      orderType: request.orderType,
-      stage: request.stage,
-      tableName: request.tableName,
-      customerName: request.customerName,
-      customerPhone: request.customerPhone,
-      deliveryAddress: request.deliveryAddress,
-      lines: request.lines,
-      totals,
-      payment: request.payment,
-      shiftId,
-    };
+    const orderNumber = formatOrderNumber(
+      device.numberSeries,
+      takeOrderNumber(database, device.numberSeries, orderDate),
+    );
+    const payload = createdPayload(request, { orderNumber, businessDate: orderDate, totals, shiftId });
 
     // First, because it checks every detail with plain words.
     addToOutbox(database, { kind: 'orderCreated', recordId: request.orderId, staffId, payload }, now);

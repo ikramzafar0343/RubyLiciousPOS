@@ -13,6 +13,7 @@ export default defineConfig(
       '**/.next/**',
       '**/next-env.d.ts',
       'coverage/**',
+      'mobile-app/android/**',
     ],
   },
   js.configs.recommended,

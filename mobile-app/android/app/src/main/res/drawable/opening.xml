@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The logo on the dark ground of the brand, from the tap on the icon until the page is there. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@color/ink" />
+    <item android:width="148dp" android:height="148dp" android:drawable="@drawable/logo" android:gravity="center" />
+</layer-list>

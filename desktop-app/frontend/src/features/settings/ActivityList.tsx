@@ -4,51 +4,12 @@ import { useCallback, useEffect, useState, type ReactElement } from 'react';
 import type { ActivityRow } from '@ruby/desktop-backend/bridge';
 import { Button } from '@ruby/design';
 import { ask } from '@/shared/counter/bridge';
-import { dayOf, timeOf } from '@/shared/format/dates';
+import { activityText, dayOf, timeOf } from '@ruby/orders';
 import { Card } from '@/shared/ui/Card';
 import { LoadingMessage, ProblemMessage } from '@/shared/ui/Message';
 import styles from './ActivityList.module.css';
 
 const pageSize = 20;
-const words: Readonly<Record<string, string>> = {
-  orderCreated: 'New order',
-  orderEdited: 'Changed order',
-  orderPaid: 'Took cash',
-  orderCancelled: 'Cancelled order',
-  orderDeleted: 'Deleted order',
-  orderReviewed: 'Checked order',
-  reviewSettled: 'Settled a change made on two counters,',
-  'order.kitchen': 'Sent to the kitchen',
-  'order.ready': 'Marked ready',
-  'order.completed': 'Handed over',
-  approved: 'Approved',
-  cashPutIn: 'Put in',
-  cashTakenOut: 'Took out',
-  shiftStarted: 'Started the shift with',
-  shiftClosed: 'Closed the shift',
-  productAdded: 'Added product',
-  productEdited: 'Changed product',
-  productRemoved: 'Removed product',
-  stockAdded: 'Added stock item',
-  stockEdited: 'Changed stock item',
-  stockMoved: 'Changed stock',
-  stockRemoved: 'Removed stock item',
-  receiptChanged: 'Changed the receipt',
-  printerChanged: 'Changed the printer settings',
-  paperPrinted: 'Printed',
-  paperReprinted: 'Printed again',
-  drawerOpened: 'Opened the drawer',
-  staffChanged: 'Changed staff',
-  staffSignedIn: 'Logged in',
-  staffSignedOut: 'Logged out',
-  screenLocked: 'Locked, nobody used the counter',
-  pinWrong: 'Typed a wrong PIN',
-  pinLocked: 'Too many wrong PINs, had to wait',
-  pinInUse: 'Tried a PIN that is already used',
-  setupCodeMade: 'Made a setup code',
-  backupRestored: 'Put back a backup, counter',
-  backupFolderChanged: 'Changed the backups,',
-};
 
 export function ActivityList(): ReactElement {
   const [rows, setRows] = useState<readonly ActivityRow[] | null>(null);
@@ -81,10 +42,7 @@ export function ActivityList(): ReactElement {
               {dayOf(row.happenedAt)}, {timeOf(row.happenedAt)}
             </span>
             <b className={styles['who']}>{row.staffName}</b>
-            <span className={styles['what']}>
-              {words[row.action] ?? row.action}
-              {row.detail === null ? '' : `: ${row.detail}`}
-            </span>
+            <span className={styles['what']}>{activityText(row)}</span>
           </li>
         ))}
       </ul>

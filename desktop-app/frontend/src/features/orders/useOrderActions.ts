@@ -9,7 +9,7 @@ import { useApproval } from '@/shared/approval/ApprovalProvider';
 import { useCartActions, useCartState } from '@/shared/cart/CartProvider';
 import { ask } from '@/shared/counter/bridge';
 import { useFeedback } from '@/shared/feedback/ToastProvider';
-import { cancelling, deleting, undoing, unchanged } from '@/shared/orders/orderChange';
+import { cancelling, deleting, unchanged, undoing } from '@ruby/orders';
 
 export interface OrderActions {
   /** The order whose button was tapped last, until the PC has answered. */

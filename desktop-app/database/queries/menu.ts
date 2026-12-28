@@ -1,18 +1,6 @@
-import { sizeNames, type Paisa, type SizeSet } from '@ruby/business-rules';
+import { sizeNames, type Paisa } from '@ruby/business-rules';
+import type { MenuItem } from '@ruby/orders';
 import type { SqliteDatabase } from '../connection/sqliteDatabase.ts';
-
-export interface MenuItem {
-  readonly menuItemId: string;
-  readonly category: string;
-  readonly heading: string;
-  readonly name: string;
-  readonly picture: string;
-  readonly sizeSet: SizeSet;
-  readonly sauces: readonly string[];
-  readonly isOnSale: boolean;
-  /** One price for each size of the set. Null when the price is not set yet. */
-  readonly prices: ReadonlyArray<Paisa | null>;
-}
 
 interface MenuRow extends Omit<MenuItem, 'sauces' | 'isOnSale' | 'prices'> {
   readonly sauces: string;

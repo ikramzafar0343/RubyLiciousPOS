@@ -1,0 +1,27 @@
+{
+  "name": "@ruby/mobile-backend",
+  "version": "0.4.0",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./index.ts",
+    "./bridge": "./src/bridge/index.ts",
+    "./worker": "./src/worker.ts",
+    "./printing": "./src/printing/index.ts",
+    "./needed-chrome": "./src/printing/neededChrome.ts",
+    "./test-support": "./test-support/testPhone.ts"
+  },
+  "dependencies": {
+    "@ruby/business-rules": "workspace:*",
+    "@ruby/contracts": "workspace:*",
+    "@ruby/mobile-database": "workspace:*",
+    "@ruby/orders": "workspace:*",
+    "@ruby/receipt": "workspace:*",
+    "@ruby/sync": "workspace:*",
+    "typebox": "1.4.13"
+  },
+  "devDependencies": {
+    "fake-indexeddb": "6.2.9"
+  }
+}

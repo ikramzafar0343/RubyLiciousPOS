@@ -4,7 +4,7 @@ import { useState, type ReactElement } from 'react';
 import { sizeNames, type Paisa } from '@ruby/business-rules';
 import type { MenuItem } from '@ruby/desktop-backend/bridge';
 import { classNames, Icon, IconButton, Switch } from '@ruby/design';
-import { fieldText, readRupees, rupeesText } from '@/shared/format/money';
+import { fieldText, readRupees, rupeesText } from '@ruby/orders';
 import { Dish } from '@/shared/ui/Dish';
 import styles from './ProductRow.module.css';
 

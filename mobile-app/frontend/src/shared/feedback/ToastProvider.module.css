@@ -1,0 +1,46 @@
+.place {
+  position: fixed;
+  inset: auto 0 calc(96px + env(safe-area-inset-bottom));
+  z-index: 6;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.toast {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: min(720px, calc(100vw - 24px));
+  min-height: 56px;
+  padding: 6px 24px;
+  border-radius: 30px;
+  background: var(--ink);
+  box-shadow:
+    0 0 0 1px var(--toast-ring),
+    0 18px 40px var(--shade);
+  color: var(--ivory);
+  font-weight: 600;
+  pointer-events: auto;
+  animation: rise var(--calm) var(--ease);
+}
+
+.problem {
+  background: var(--danger);
+  color: var(--white);
+}
+
+.undo {
+  height: 44px;
+  margin-right: -16px;
+  padding: 0 18px;
+  color: var(--gold);
+  font-weight: 700;
+}
+
+@keyframes rise {
+  from {
+    transform: translateY(14px);
+    opacity: 0;
+  }
+}

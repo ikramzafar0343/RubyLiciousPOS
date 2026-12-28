@@ -1,0 +1,11 @@
+.intro {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.help {
+  flex: 1 1 0;
+  color: var(--text-muted);
+  font-size: 13px;
+}

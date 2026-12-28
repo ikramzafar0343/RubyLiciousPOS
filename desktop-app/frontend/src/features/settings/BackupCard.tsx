@@ -6,7 +6,7 @@ import { Button } from '@ruby/design';
 import { ask } from '@/shared/counter/bridge';
 import { useStatus } from '@/shared/counter/CounterProvider';
 import { useFeedback } from '@/shared/feedback/ToastProvider';
-import { dayOf, timeOf } from '@/shared/format/dates';
+import { dayOf, timeOf } from '@ruby/orders';
 import { Card } from '@/shared/ui/Card';
 import styles from './PrinterAndSync.module.css';
 

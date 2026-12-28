@@ -6,7 +6,7 @@ import { PaymentBadge, StageBadge } from '@ruby/design';
 import { useCartActions, type FinishedSale } from '@/shared/cart/CartProvider';
 import { useStatus } from '@/shared/counter/CounterProvider';
 import { useRead } from '@/shared/counter/useRead';
-import { lineText, orderTypeNames } from '@/shared/orders/orderText';
+import { lineText, orderTypeNames } from '@ruby/orders';
 import { paperState } from '@/shared/printing/printerText';
 import panel from './OrderPanel.module.css';
 import styles from './PaidSale.module.css';

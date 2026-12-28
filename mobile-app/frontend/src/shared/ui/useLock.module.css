@@ -1,0 +1,9 @@
+.ask {
+  display: grid;
+  gap: 18px;
+}
+
+.buttons {
+  display: flex;
+  gap: 10px;
+}

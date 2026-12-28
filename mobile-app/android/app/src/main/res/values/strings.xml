@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Ruby Licious</string>
+    <string name="old_webview_title">Update this phone first</string>
+    <string name="old_webview_text">This phone needs a newer “Android System WebView” and “Google Chrome”. Update both in the Play Store, then open this app again.</string>
+    <string name="close">Close</string>
+    <string name="cancel">Cancel</string>
+    <string name="choose_printer">Choose the printer</string>
+    <string name="no_paired_printer">No paired device was found. Pair the printer in the Bluetooth settings of Android first.</string>
+    <string name="open_bluetooth">Open settings</string>
+</resources>

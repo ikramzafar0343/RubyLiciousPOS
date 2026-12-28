@@ -6,7 +6,7 @@ import { useEffect, type ReactElement, type ReactNode } from 'react';
 import { classNames, HatPattern, Icon, type IconName } from '@ruby/design';
 import { ask } from '@/shared/counter/bridge';
 import { useStaff, useStatus } from '@/shared/counter/CounterProvider';
-import { initialsOf } from '@/shared/format/text';
+import { initialsOf } from '@ruby/orders';
 import styles from './AppFrame.module.css';
 
 interface Module {

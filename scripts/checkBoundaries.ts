@@ -16,7 +16,7 @@ for (const file of listProjectFiles(process.cwd())) {
   const text = readFileSync(file, 'utf8');
   const imports = [...text.matchAll(importPattern)].map((match) => match[1] as string);
   const isTest = /\.test\.tsx?$/.test(file) || file.startsWith('shared/test-helpers/');
-  const isPureShared = /^shared\/(business-rules|contracts|receipt)\//.test(file) && !isTest;
+  const isPureShared = /^shared\/(business-rules|contracts|orders|receipt|sync)\//.test(file) && !isTest;
 
   if (isPureShared) {
     for (const name of imports.filter((entry) => forbiddenInShared.test(entry))) {

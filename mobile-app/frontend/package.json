@@ -1,0 +1,25 @@
+{
+  "name": "@ruby/mobile-frontend",
+  "version": "0.4.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "next build && node scripts/finishBuild.ts",
+    "typecheck": "next typegen && tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@ruby/business-rules": "workspace:*",
+    "@ruby/contracts": "workspace:*",
+    "@ruby/design": "workspace:*",
+    "@ruby/mobile-backend": "workspace:*",
+    "@ruby/mobile-database": "workspace:*",
+    "@ruby/orders": "workspace:*",
+    "next": "16.5.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0"
+  }
+}

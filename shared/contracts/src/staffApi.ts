@@ -16,8 +16,8 @@ export const pinHashSettings = {
 /** Names one exact staff list. Empty before the first change. */
 export const staffVersionSchema = Type.String({ pattern: '^([0-9a-f]{64})?$' });
 
-const role = oneOf(['cashier', 'manager']);
-const pinSchema = Type.Object(
+export const staffRole = oneOf(['cashier', 'manager']);
+export const savedPinSchema = Type.Object(
   { salt: Type.String({ pattern: '^[0-9a-f]{32}$' }), hash: Type.String({ pattern: '^[0-9a-f]{64}$' }) },
   closed,
 );
@@ -25,11 +25,17 @@ export const staffMemberSchema = Type.Object(
   {
     staffId: uuid,
     name: text(60),
-    role,
+    role: staffRole,
     isActive: Type.Boolean(),
     /** Null when this person has no PIN and so cannot sign in. */
-    pin: Type.Union([pinSchema, Type.Null()]),
+    pin: Type.Union([savedPinSchema, Type.Null()]),
   },
+  closed,
+);
+
+/** The same person with the second hash of a new PIN, for phones. Left out by an app that does not make it. */
+export const changedStaffSchema = Type.Object(
+  { ...staffMemberSchema.properties, phonePin: Type.Optional(savedPinSchema) },
   closed,
 );
 
@@ -51,15 +57,16 @@ export const staffChangeRequestSchema = Type.Object(
     manager: Type.Union([managerProofSchema, Type.Null()]),
     /** The list this change was made on. A newer list in the cloud refuses the change. */
     baseVersion: staffVersionSchema,
-    /** A null `pin` keeps the present one. */
-    staff: staffMemberSchema,
+    /** A null `pin` keeps the present one, and then a `phonePin` is not allowed. */
+    staff: changedStaffSchema,
   },
   closed,
 );
 export const staffChangeResponseSchema = Type.Object({ staffVersion: staffVersionSchema }, closed);
 
-export type SavedPin = DeepReadonly<Static<typeof pinSchema>>;
+export type SavedPin = DeepReadonly<Static<typeof savedPinSchema>>;
 export type StaffMember = DeepReadonly<Static<typeof staffMemberSchema>>;
+export type ChangedStaff = DeepReadonly<Static<typeof changedStaffSchema>>;
 export type StaffList = DeepReadonly<Static<typeof staffListSchema>>;
 export type ManagerProof = DeepReadonly<Static<typeof managerProofSchema>>;
 export type StaffChangeRequest = DeepReadonly<Static<typeof staffChangeRequestSchema>>;

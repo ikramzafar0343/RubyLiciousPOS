@@ -1,8 +1,7 @@
 import type { ReactElement } from 'react';
 import type { MenuItem } from '@ruby/desktop-backend/bridge';
 import { classNames } from '@ruby/design';
-import { categoriesOf } from '@/shared/menu/menuLists';
-import { categoryPicture } from '@/shared/menu/pictures';
+import { categoriesOf, categoryPicture } from '@ruby/orders';
 import { Dish } from '@/shared/ui/Dish';
 import styles from './CategoryBar.module.css';
 

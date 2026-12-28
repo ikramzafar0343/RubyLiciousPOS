@@ -1,4 +1,5 @@
 import type { EntryResult, SyncEntry } from '@ruby/contracts';
+import type { FeedPlace } from '@ruby/sync';
 import type { SqliteDatabase } from '../connection/sqliteDatabase.ts';
 
 interface OutboxRow extends Omit<SyncEntry, 'payload'> {
@@ -71,12 +72,6 @@ export function saveClockDifference(database: SqliteDatabase, seconds: number): 
 
 export function saveSyncSuccess(database: SqliteDatabase, finishedAt: string): void {
   database.prepare('UPDATE sync_state SET last_success_at = ? WHERE only_row = 1').run(finishedAt);
-}
-
-/** The last change read from the cloud, and the cloud's mark for it. */
-export interface FeedPlace {
-  readonly position: number;
-  readonly mark: string;
 }
 
 export function readFeedPlace(database: SqliteDatabase): FeedPlace {

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { createSetupCode } from '@ruby/business-rules';
-import { addCounterSetupCode } from '@ruby/cloud-database';
+import { addSetupCode } from '@ruby/cloud-database';
 import { connectToCloud, type CloudClient } from '@ruby/desktop-backend';
 import type { ManagerProof } from '@ruby/contracts';
 import { afterEach, beforeEach, test } from 'vitest';
@@ -43,7 +43,7 @@ const emptyCounter = (): NewCounter => {
 const codeFromServer = async (name: string): Promise<string> => {
   const client = await shop.cloud.owner.connect();
   try {
-    return await addCounterSetupCode(client, shop.restaurantId, name);
+    return await addSetupCode(client, shop.restaurantId, 'counter', name);
   } finally {
     client.release();
   }

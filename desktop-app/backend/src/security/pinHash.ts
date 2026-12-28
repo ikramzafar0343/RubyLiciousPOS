@@ -1,5 +1,5 @@
-import { randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
-import { pinHashSettings, type SavedPin } from '@ruby/contracts';
+import { pbkdf2, randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
+import { phonePinHashSettings, pinHashSettings, type SavedPin } from '@ruby/contracts';
 
 const { cost, blockSize, parallelization, hashBytes, saltBytes } = pinHashSettings;
 const options = { N: cost, r: blockSize, p: parallelization, maxmem: 256 * cost * blockSize };
@@ -23,6 +23,17 @@ function runScrypt(pin: string, salt: Buffer): Promise<Buffer> {
 export async function hashPin(pin: string): Promise<SavedPin> {
   const salt = randomBytes(saltBytes);
   return { salt: salt.toString('hex'), hash: (await runScrypt(pin, salt)).toString('hex') };
+}
+
+/** The second hash of a new PIN, which only phones check. A browser cannot run scrypt. */
+export function hashPhonePin(pin: string): Promise<SavedPin> {
+  const salt = randomBytes(phonePinHashSettings.saltBytes);
+  return new Promise((resolve, reject) => {
+    pbkdf2(pin, salt, phonePinHashSettings.rounds, phonePinHashSettings.hashBytes, 'sha256', (error, hash) => {
+      if (error) reject(error);
+      else resolve({ salt: salt.toString('hex'), hash: hash.toString('hex') });
+    });
+  });
 }
 
 export async function isPinRight(pin: string, saved: SavedPin): Promise<boolean> {
